@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة الحلال</title>
+<meta name="claude:search" content="منصة لإدارة مزرعة مواشي: سجل الحلال من إبل وأغنام وماعز وأبقار، والأعلاف والعليقة اليومية، والمخزون، والتحصينات، والتكاثر والمواليد، والمالية. تحسب الاحتياج الشهري من كل علف بالكيلو والأكياس والتكلفة، وكم يوماً يكفي المخزون. تصميم عربي بشريط سدو أحمر، وتعمل على الجوال بشريط تبويبات سفلي. تشبه برامج إدارة القطيع ودفاتر الحلال.">
+<meta name="theme-color" content="#7d171b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-camel" viewBox="0 0 32 24"><path d="M2.5 7.6 5 5.2l2.6.4 1 2.4 1.2 4.2c1.2-1.6 2.6-2.6 3.8-3.2 1.4-3.2 3.4-4.4 5-4.4 2 0 3.4 1.8 4.6 4.4 2.4.6 4 2.6 4.2 5.2l.2 1.2-1.2.8-.4 5.8h-1.4l-.4-5.4h-2l-.6 5.4h-1.4l-.2-5.2h-5.6l-.6 5.2h-1.4l-.4-5.4h-1.4l-.4 5.4H8.8v-6.4c-.8-1.2-1.4-3.2-1.8-5l-1-2.2-3 .4z"/></symbol>
+    <symbol id="g-sheep" viewBox="0 0 32 24"><path d="M9 9c0-2.5 2.5-3.5 4-2.8 1-1.4 3.5-1.6 4.6-.4 1.4-1 4-.8 4.8.8 2.2-.2 4.2 1.4 4 3.8 1.4 1.2 1.2 4-.6 4.8-.4 1.8-2.4 2.6-4 2-1.2 1.2-4 1.2-5.2 0-1.4 1-4 .8-5-.6-2 0-3.2-1.8-2.6-3.6-1.2-1-1-3 0-4z"/><path d="M4 8.6c.4-1.6 2-2.4 3.8-2l2.2.8.4 4.2c-.8 1.2-2.2 1.8-3.6 1.4L5 11.8c-.8-.8-1.2-2-1-3.2zM7.4 7l2.2-1.8.4 2z"/><path d="M11.8 16h1.5v6h-1.5zM14.6 16.4h1.5V22h-1.5zM21 16.4h1.5V22H21zM23.6 16h1.5v6h-1.5z"/></symbol>
+    <symbol id="g-goat" viewBox="0 0 32 24"><path d="m4.2 9.4 2.2-2 1.8.2L9.4 6c.4-1.8 1.8-3 3.2-3.2-1 1.2-1.4 2.4-1.4 3.6l-.6 2 .8 2 12.2-.4c1.2-.2 2.2-1.4 3-2.6l.8.6c-.4 1.4-1 2.4-1.6 3v4.6l-.6 6.4h-1.4l-.4-5.6h-1.8l-.4 5.6h-1.4l-.2-5.8h-5.2l-.4 5.8h-1.4l-.2-6h-1l-.4 6H9.6v-7c-.4-1.4-.6-2.6-1-3.6l-1.8.2-.2 1.8-.8.2-.4-2.2z"/></symbol>
+    <symbol id="g-cattle" viewBox="0 0 32 24"><path d="m2.6 9 1.6-1.6-.8-1.8 2 1h3.2l2-1-.6 1.6.8 1 14.2-.6c1.6 0 2.6 1.2 2.6 2.8l-.2 5.2 1.2 2.4-.6.2-1.2-1.8-.4 5.6h-1.6l-.4-4.8h-1.8l-.4 4.8h-1.6l-.2-4.6h-7l-.4 4.6h-1.6l-.2-4.8H9.8l-.4 4.8H7.8v-8c-.8-1-1.2-1.4-1.8-1.4l-2.4-.2c-1-.4-1.4-2-1-3.4z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-herd" viewBox="0 0 24 24"><path d="M3 9l2-2h2l1 3 1 4c1-2 2.5-3 4-3 1-3 3-4 4.5-4S20 8 21 10.5c.6 1 1 2.5 1 4.5M9 14v6M13 16v4M18 16v4M21 15v5M9 14h12"/></symbol>
+    <symbol id="i-wheat" viewBox="0 0 24 24"><path d="M12 21V7M12 7c-2.6 0-3.6-1.8-3.6-3.6 1.8 0 3.6.9 3.6 3.6zm0 0c2.6 0 3.6-1.8 3.6-3.6-1.8 0-3.6.9-3.6 3.6zm0 5c-2.6 0-3.6-1.8-3.6-3.6 1.8 0 3.6.9 3.6 3.6zm0 0c2.6 0 3.6-1.8 3.6-3.6-1.8 0-3.6.9-3.6 3.6zm0 5c-2.6 0-3.6-1.8-3.6-3.6 1.8 0 3.6.9 3.6 3.6zm0 0c2.6 0 3.6-1.8 3.6-3.6-1.8 0-3.6.9-3.6 3.6z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+    <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15 9.4c-.5-.9-1.6-1.4-3-1.4-1.7 0-3 .8-3 2s1.3 1.6 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.4M12 6.5V8M12 16v1.5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2.5v3M12 18.5v3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M2.5 12h3M18.5 12h3M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M5 20h14l-2.5-11h-9zM12 9V5M8.5 5h7"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-count" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#home">
+      <svg viewBox="0 0 32 24" aria-hidden="true"><use href="#g-camel"/></svg>
+      <span><b id="farmName">منصة الحلال</b><small id="today"></small></span>
+    </a>
+    <span class="sync" id="sync"><i></i><span>جاري التحميل</span></span>
+    <button class="btn onband hide-sm" type="button" data-act="quick"><svg class="i"><use href="#i-plus"/></svg>إضافة</button>
+  </div>
+  <div class="sadu" aria-hidden="true"></div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" aria-label="الأقسام"></nav>
+  <main id="main" tabindex="-1">
+    <div class="wrap"><p class="note">جاري تحميل بيانات المزرعة…</p></div>
+  </main>
+</div>
+
+<nav class="tabs" id="tabs" aria-label="التنقل"></nav>
+<button class="fab" type="button" data-act="quick" aria-label="إضافة سريعة"><svg class="i"><use href="#i-plus"/></svg></button>
+<div id="layer"></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="assets/core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
