@@ -21,21 +21,23 @@
     { id: 'sheep_ewe', sp: 'sheep', name: 'نعجة', sex: 'f', breeder: true },
     { id: 'sheep_lm', sp: 'sheep', name: 'طلي', sex: 'm' },
     { id: 'sheep_lf', sp: 'sheep', name: 'رخل', sex: 'f' },
-    { id: 'sheep_baby', sp: 'sheep', name: 'حمل رضيع', young: true, grow: 3, to: { m: 'sheep_lm', f: 'sheep_lf' } },
+    { id: 'sheep_baby', sp: 'sheep', name: 'رضيع', young: true, grow: 3, to: { m: 'sheep_lm', f: 'sheep_lf' } },
     { id: 'goat_buck', sp: 'goat', name: 'تيس', sex: 'm' },
     { id: 'goat_doe', sp: 'goat', name: 'عنز', sex: 'f', breeder: true },
-    { id: 'goat_k', sp: 'goat', name: 'جدي / سخلة', young: true, grow: 12, to: { m: 'goat_buck', f: 'goat_doe' } },
+    { id: 'goat_k', sp: 'goat', name: 'سخل / سخلة', young: true, grow: 12, to: { m: 'goat_buck', f: 'goat_doe' } },
     { id: 'cattle_bull', sp: 'cattle', name: 'ثور', sex: 'm' },
     { id: 'cattle_cow', sp: 'cattle', name: 'بقرة', sex: 'f', breeder: true },
     { id: 'cattle_calf', sp: 'cattle', name: 'عجل', young: true, grow: 15, to: { m: 'cattle_bull', f: 'cattle_cow' } },
   ];
 
+  // سلالات شائعة في عزب الإمارات، والحقل يقبل أي سلالة أخرى.
   const BREEDS = {
-    camel: ['مجاهيم', 'مغاتير', 'وضح', 'صفر', 'شعل', 'حمر', 'عوادي'],
-    sheep: ['نعيمي', 'نجدي', 'حري', 'سواكني', 'عربي'],
-    goat: ['عارضي', 'شامي', 'حجازي', 'نوبي'],
-    cattle: ['هولشتاين', 'بلدي', 'جيرسي'],
+    camel: ['محلي', 'مجاهيم', 'مغاتير', 'وضح', 'صفر', 'شعل', 'عمانية', 'سودانية'],
+    sheep: ['نعيمي', 'محلي', 'نجدي', 'صومالي', 'عواسي', 'حري', 'سواكني'],
+    goat: ['محلي', 'جبلي', 'بربري', 'شامي', 'نوبي', 'جمنا باري', 'بور'],
+    cattle: ['محلي', 'هولشتاين', 'فريزيان', 'جيرسي', 'ساهيوال'],
   };
+  const EMIRATES = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'];
 
   const ITEM_CATS = [
     { id: 'roughage', name: 'أعلاف خشنة' },
@@ -78,7 +80,7 @@
     { title: 'مكافحة القراد والجرب', kind: 'deworm', sp: ['camel', 'sheep', 'goat', 'cattle'], every: 90, item: 'm_ivm', note: 'رش أو حقن إيفرمكتين' },
   ];
 
-  const EXP_CATS = ['أعلاف', 'أدوية وعلاج', 'رواتب الرعاة', 'كهرباء وماء', 'نقل', 'صيانة ومعدات', 'شراء حلال', 'أخرى'];
+  const EXP_CATS = ['أعلاف', 'أدوية وعلاج', 'معاشات الرعاة', 'كهرباء وماء', 'نقل', 'صيانة ومعدات', 'شراء حلال', 'أخرى'];
   const INC_CATS = ['بيع حلال', 'بيع حليب', 'بيع وبر وصوف', 'بيع سماد', 'أخرى'];
 
   // ---------- تواريخ ----------
@@ -120,7 +122,7 @@
     return q;
   }
 
-  // الاحتياج اليومي للقطيع الحي حسب العليقة، مع زيادة العشار والمرضع والهدر.
+  // الاحتياج اليومي للقطيع الحي حسب مقادير العلف، مع زيادة العشار والمرضع والهدر.
   function needs(animals, items, cfg) {
     const rations = cfg.rations || {};
     const boost = 1 + (Number(cfg.boostPct) || 0) / 100;
@@ -176,8 +178,13 @@
     const ts = (date) => parseD(date).getTime() + (tsc++);
 
     const config = {
-      farmName: 'منصة الحلال',
-      currency: 'ر.س',
+      farmName: '',
+      owner: '',
+      emirate: '',
+      area: '',
+      holdingNo: '',
+      currency: 'د.إ',
+      species: ['camel', 'sheep', 'goat', 'cattle'],
       wastePct: 5,
       boostPct: 15,
       reorderDays: 14,
@@ -212,9 +219,9 @@
 
     const pens = [
       { id: 'p_camel', name: 'حظيرة الإبل', capacity: 25 },
-      { id: 'p_naimi', name: 'شبك النعيمي', capacity: 60 },
-      { id: 'p_fat', name: 'شبك التسمين', capacity: 20 },
-      { id: 'p_young', name: 'شبك المواليد', capacity: 30 },
+      { id: 'p_naimi', name: 'حظيرة النعيمي', capacity: 60 },
+      { id: 'p_fat', name: 'حظيرة التسمين', capacity: 20 },
+      { id: 'p_young', name: 'حظيرة المواليد', capacity: 30 },
       { id: 'p_goat', name: 'حظيرة الماعز', capacity: 20 },
       { id: 'p_cattle', name: 'حظيرة الأبقار', capacity: 6 },
       { id: 'p_iso', name: 'حظيرة العزل', capacity: 5 },
@@ -222,11 +229,11 @@
 
     const items = [
       { id: 'f_barley', name: 'شعير', cat: 'conc', unit: 'كيس', unitKg: 40, price: 56, supplier: 'مؤسسة الوادي للأعلاف' },
-      { id: 'f_alfalfa', name: 'برسيم', cat: 'roughage', unit: 'بالة', unitKg: 25, price: 34, supplier: 'مزارع الخرج' },
-      { id: 'f_rhodes', name: 'رودس', cat: 'roughage', unit: 'بالة', unitKg: 20, price: 24, supplier: 'مزارع الخرج' },
-      { id: 'f_straw', name: 'تبن', cat: 'roughage', unit: 'بالة', unitKg: 20, price: 16, supplier: 'مزارع الخرج' },
-      { id: 'f_conc', name: 'علف مركز 16%', cat: 'conc', unit: 'كيس', unitKg: 50, price: 68, supplier: 'مؤسسة الوادي للأعلاف' },
-      { id: 'f_bran', name: 'نخالة', cat: 'conc', unit: 'كيس', unitKg: 40, price: 36, supplier: 'مؤسسة الوادي للأعلاف' },
+      { id: 'f_alfalfa', name: 'جت (برسيم)', cat: 'roughage', unit: 'بالة', unitKg: 25, price: 34, supplier: 'مزارع الواحة للأعلاف' },
+      { id: 'f_rhodes', name: 'رودس', cat: 'roughage', unit: 'بالة', unitKg: 20, price: 24, supplier: 'مزارع الواحة للأعلاف' },
+      { id: 'f_straw', name: 'تبن', cat: 'roughage', unit: 'بالة', unitKg: 20, price: 16, supplier: 'مزارع الواحة للأعلاف' },
+      { id: 'f_conc', name: 'علف مركز (مكعبات) 16%', cat: 'conc', unit: 'كيس', unitKg: 50, price: 68, supplier: 'مؤسسة الوادي للأعلاف' },
+      { id: 'f_bran', name: 'نخالة (سبوس)', cat: 'conc', unit: 'كيس', unitKg: 40, price: 36, supplier: 'مؤسسة الوادي للأعلاف' },
       { id: 'f_corn', name: 'ذرة صفراء مجروشة', cat: 'conc', unit: 'كيس', unitKg: 50, price: 72, supplier: 'مؤسسة الوادي للأعلاف' },
       { id: 'f_dates', name: 'تمر علفي', cat: 'supp', unit: 'كيس', unitKg: 30, price: 40, supplier: 'سوق التمور' },
       { id: 'f_salt', name: 'أملاح معدنية (قوالب لحس)', cat: 'supp', unit: 'قالب', unitKg: 5, price: 14, supplier: 'مؤسسة الوادي للأعلاف' },
@@ -305,27 +312,27 @@
     for (let i = 0; i < 6; i++) add({ sp: 'sheep', cat: 'sheep_lf', breed: 'نعيمي', born: addDays(T, -between(130, 300)), weight: between(26, 38), pen: 'p_naimi', sire: rams[i % 2].id, dam: ewes[26 + i].id });
 
     // الماعز
-    const buck = add({ sp: 'goat', cat: 'goat_buck', name: 'الأشهب', breed: 'عارضي', born: addDays(T, -365 * 3), weight: 70, pen: 'p_goat', origin: 'شراء', buyPrice: 1800, buyDate: addDays(T, -500) });
+    const buck = add({ sp: 'goat', cat: 'goat_buck', name: 'الأشهب', breed: 'محلي', born: addDays(T, -365 * 3), weight: 70, pen: 'p_goat', origin: 'شراء', buyPrice: 1800, buyDate: addDays(T, -500) });
     const does = [];
     for (let i = 0; i < 10; i++) {
       let repro = 'حايل';
       if (i < 3) repro = 'عشار'; else if (i < 5) repro = 'مرضع';
-      const d = add({ sp: 'goat', cat: 'goat_doe', breed: i % 3 === 2 ? 'شامي' : 'عارضي', born: addDays(T, -between(500, 2000)), weight: between(38, 52), pen: 'p_goat', repro });
+      const d = add({ sp: 'goat', cat: 'goat_doe', breed: i % 3 === 2 ? 'شامي' : 'محلي', born: addDays(T, -between(500, 2000)), weight: between(38, 52), pen: 'p_goat', repro });
       if (repro === 'عشار') { d.matedOn = addDays(T, -(config.gest.goat - [20, 45, 80][i])); d.sire = buck.id; }
       if (repro === 'مرضع') d.lastBirth = addDays(T, -[35, 60][i - 3]);
       does.push(d);
     }
-    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'عارضي', born: does[3].lastBirth, weight: 9, pen: 'p_young', dam: does[3].id, sire: buck.id });
-    add({ sp: 'goat', cat: 'goat_k', sex: 'f', breed: 'عارضي', born: does[3].lastBirth, weight: 8, pen: 'p_young', dam: does[3].id, sire: buck.id });
-    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'عارضي', born: does[4].lastBirth, weight: 12, pen: 'p_young', dam: does[4].id, sire: buck.id });
+    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'محلي', born: does[3].lastBirth, weight: 9, pen: 'p_young', dam: does[3].id, sire: buck.id });
+    add({ sp: 'goat', cat: 'goat_k', sex: 'f', breed: 'محلي', born: does[3].lastBirth, weight: 8, pen: 'p_young', dam: does[3].id, sire: buck.id });
+    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'محلي', born: does[4].lastBirth, weight: 12, pen: 'p_young', dam: does[4].id, sire: buck.id });
     add({ sp: 'goat', cat: 'goat_k', sex: 'f', breed: 'شامي', born: addDays(T, -300), weight: 24, pen: 'p_goat', sire: buck.id, note: 'جاهزة للترقية إلى عنز' });
-    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'عارضي', born: addDays(T, -380), weight: 30, pen: 'p_goat', sire: buck.id });
+    add({ sp: 'goat', cat: 'goat_k', sex: 'm', breed: 'محلي', born: addDays(T, -380), weight: 30, pen: 'p_goat', sire: buck.id });
 
     // الأبقار
     const cows = [
       add({ sp: 'cattle', cat: 'cattle_cow', name: 'حلوة', breed: 'هولشتاين', born: addDays(T, -365 * 5), weight: 560, pen: 'p_cattle', repro: 'مرضع', origin: 'شراء', buyPrice: 8000, buyDate: addDays(T, -800), lastBirth: addDays(T, -70) }),
-      add({ sp: 'cattle', cat: 'cattle_cow', name: 'بيضا', breed: 'بلدي', born: addDays(T, -365 * 6), weight: 410, pen: 'p_cattle', repro: 'عشار', matedOn: addDays(T, -230), origin: 'شراء', buyPrice: 6500, buyDate: addDays(T, -1100) }),
-      add({ sp: 'cattle', cat: 'cattle_cow', name: 'نوره', breed: 'بلدي', born: addDays(T, -365 * 4), weight: 390, pen: 'p_cattle', repro: 'حايل', origin: 'مولود' }),
+      add({ sp: 'cattle', cat: 'cattle_cow', name: 'بيضا', breed: 'محلي', born: addDays(T, -365 * 6), weight: 410, pen: 'p_cattle', repro: 'عشار', matedOn: addDays(T, -230), origin: 'شراء', buyPrice: 6500, buyDate: addDays(T, -1100) }),
+      add({ sp: 'cattle', cat: 'cattle_cow', name: 'نوره', breed: 'محلي', born: addDays(T, -365 * 4), weight: 390, pen: 'p_cattle', repro: 'حايل', origin: 'مولود' }),
     ];
     add({ sp: 'cattle', cat: 'cattle_calf', sex: 'm', breed: 'هولشتاين', born: cows[0].lastBirth, weight: 95, pen: 'p_cattle', dam: cows[0].id });
 
@@ -368,7 +375,7 @@
         ev({ kind: 'weight', title: 'وزن', date: addDays(T, -10 - i * 3), animals: [a.id], weight: a.weight });
       });
     });
-    ev({ kind: 'wean', title: 'فطام', date: addDays(T, -18), animals: [ewes[25].id], note: 'فطام رخلتين ونقلهما لشبك النعيمي' });
+    ev({ kind: 'wean', title: 'فطام', date: addDays(T, -18), animals: [ewes[25].id], note: 'فطام رخلتين ونقلهما لحظيرة النعيمي' });
 
     // ---- حركات المخزون ----
     const moves = [];
@@ -416,11 +423,11 @@
       mv({ type: 'in', date: addDays(T, day), supplier: day === -6 ? 'سوق التمور' : 'مؤسسة الوادي للأعلاف', lines: purchases[day], note: 'فاتورة شراء' });
     });
     mv({ type: 'in', date: addDays(T, -20), supplier: 'صيدلية الريف البيطرية', lines: [{ item: 'm_abx', units: 10, qty: 10, cost: 120 }, { item: 'm_vit', units: 40, qty: 40, cost: 120 }], note: 'أدوية' });
-    // العليقة مسجلة أسبوعياً في البيانات التجريبية (29 يوماً حتى أمس)
+    // صرف العلف مسجل أسبوعياً في البيانات التجريبية (29 يوماً حتى أمس)
     [[29, 23], [22, 16], [15, 9], [8, 1]].forEach(([from, to]) => {
       const days = from - to + 1;
       const lines = Object.keys(need).map((id) => ({ item: id, qty: Math.round(need[id] * days * 10) / 10 })).filter((l) => l.qty > 0);
-      mv({ type: 'out', date: addDays(T, -to), ration: true, days, lines, note: 'عليقة ' + days + ' أيام' });
+      mv({ type: 'out', date: addDays(T, -to), ration: true, days, lines, note: 'علف ' + days + ' أيام' });
     });
     mv({ type: 'out', date: addDays(T, -3), lines: [{ item: 'm_abx', qty: 3 }], note: 'علاج التهاب ضرع' });
     mv({ type: 'waste', date: addDays(T, -14), lines: [{ item: 'f_alfalfa', qty: 50 }], note: 'بالتين تالفة من المطر' });
@@ -433,7 +440,7 @@
       const first = parseD(T); first.setMonth(first.getMonth() - k); first.setDate(1);
       const d = dstr(first);
       if (d > T) continue;
-      mo({ kind: 'exp', cat: 'رواتب الرعاة', amount: 3600, date: d, note: 'راعيان' });
+      mo({ kind: 'exp', cat: 'معاشات الرعاة', amount: 3600, date: d, note: 'راعيان' });
       mo({ kind: 'exp', cat: 'كهرباء وماء', amount: between(420, 680), date: addDays(d, 4) > T ? d : addDays(d, 4), note: 'فاتورة الشهر' });
       mo({ kind: 'inc', cat: 'بيع حليب', amount: between(1500, 2300), date: addDays(d, 2) > T ? d : addDays(d, 2), note: 'حليب نياق وأبقار' });
     }
@@ -445,7 +452,7 @@
       if (k % 2 === 1) mo({ kind: 'inc', cat: 'بيع حلال', amount: between(7, 9) * 1000, date: addDays(dstr(first), between(5, 25)), note: 'بيع قعود' });
     }
     mo({ kind: 'exp', cat: 'أدوية وعلاج', amount: 400, date: addDays(T, -45), note: 'زيارة الطبيب البيطري' });
-    mo({ kind: 'exp', cat: 'نقل', amount: 350, date: addDays(T, -25), note: 'نقل شعير وبرسيم' });
+    mo({ kind: 'exp', cat: 'نقل', amount: 350, date: addDays(T, -25), note: 'نقل شعير وجت' });
     mo({ kind: 'exp', cat: 'صيانة ومعدات', amount: 1250, date: addDays(T, -70), note: 'معالف جديدة وإصلاح شبك' });
     mo({ kind: 'exp', cat: 'شراء حلال', amount: 2800, date: addDays(T, -150), note: 'كبش نجدي' });
     mo({ kind: 'inc', cat: 'بيع سماد', amount: 900, date: addDays(T, -50), note: 'سماد عضوي' });
@@ -456,7 +463,7 @@
   }
 
   const api = {
-    SPECIES, CATS, BREEDS, ITEM_CATS, REPRO, HEALTH, STATUS, EVENT_KINDS, PROGRAM, EXP_CATS, INC_CATS,
+    SPECIES, CATS, BREEDS, EMIRATES, ITEM_CATS, REPRO, HEALTH, STATUS, EVENT_KINDS, PROGRAM, EXP_CATS, INC_CATS,
     dstr, today, parseD, addDays, diffDays, ageMonths, monthKey,
     catById, spById, isLive, isFeed, perKg, unitCost, stockMap, needs, dueList, makeDemo,
   };

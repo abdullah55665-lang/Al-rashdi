@@ -1,25 +1,32 @@
-# منصة الحلال: إدارة المزرعة
+# منصة الحلال: نظام إدارة العِزَب والثروة الحيوانية
 
-An Arabic platform for managing a livestock farm: camels, sheep, goats and cattle, plus feed, inventory and finances. It is designed for the phone first, and works on a computer too.
+An Arabic platform for managing livestock farms (عِزَب) in the UAE: camels, sheep, goats and cattle, plus feed, inventory and finances. Amounts are in UAE dirhams (د.إ) by default. It is designed for the phone first, and works on a computer too. It has an official look: a palm-green header band, grouped navigation, and light and dark themes.
+
+## Serving every farm
+
+- **Farm profile:** farm name, owner, emirate (أبوظبي، دبي، الشارقة، عجمان، أم القيوين، رأس الخيمة، الفجيرة), area and holding number. The profile appears in the header and on the monthly report.
+- **Species:** each farm picks the species it raises. Disabled species disappear from the screens, forms and settings, and their saved prices and gestation periods are kept.
+- **Currency:** UAE dirham first, with the other Gulf currencies available.
 
 ## What it does
 
-- **Herd (الحلال):** every head has a tag number, name, breed, sex, date of birth and weight. Animals are grouped with the local terms: فحل، ناقة، قعود، بكرة، حوار، كبش، نعجة، طلي، رخلة، تيس، عنز، جدي، ثور، بقرة، عجل. Each one also has a breeding state: عشار، حايل، ملقحة، مرضع.
-- **Feed (الأعلاف):** a ration per category and per head. The platform calculates monthly, weekly or custom need in kilograms, in units (sacks and bales) and in cost. Pregnant (عشار) and nursing (مرضع) animals get a boost percentage, and a waste percentage is added on top.
-- **Inventory (المخزون):** purchase invoices, issuing, rations, stock counts and waste. Stock balance comes from the latest count plus movements. It shows how many days each item will last, and gives a purchase list based on the need.
-- **Health (الصحة):** a vaccination and deworming programme with due dates, treatments, vet visits, and the cost of each.
-- **Breeding (التكاثر):** mating, pregnancy checks, expected delivery dates per species, births, weaning, and upgrading a young animal to its next category.
-- **Finance (المالية):** income and expenses by month, with sales, purchases and feed invoices linked in automatically.
-- **Reports and export:** CSV files for the herd, inventory, movements, finance, health and needs, plus a full backup and restore.
+- **Herd (سجل الحلال):** every head has a tag number, name, breed, sex, date of birth and weight. Animals are grouped with the local terms: فحل، ناقة، قعود، بكرة، حوار، كبش، نعجة، طلي، رخلة، رضيع، تيس، عنز، سخل، ثور، بقرة، عجل. Each one also has a breeding state: عشار، حايل، ملقحة، مرضع. Breeds include local UAE ones (مجاهيم، مغاتير، وضح، نعيمي، جبلي, and others). A composition table shows counts, males, females, young, pregnant, nursing, sick and estimated value for each species.
+- **Feed (الأعلاف والاحتياج):** feed amounts (مقادير العلف) per category and per head. The platform calculates monthly, weekly or custom need in kilograms, in units (sacks and bales) and in cost. Pregnant and nursing animals get a boost percentage, and a waste percentage is added on top. «علف اليوم» records the daily feed issue in one step.
+- **Inventory (المخزون):** purchase invoices, issuing, daily feed, stock counts and waste. Stock balance comes from the latest count plus movements. It shows how many days each item will last, and gives a purchase list based on the need.
+- **Health (الصحة والتحصين):** a vaccination and deworming programme with due dates, treatments, vet visits and their costs. An animal that recovers leaves the isolation pen automatically.
+- **Breeding (التكاثر والمواليد):** mating, pregnancy checks, expected delivery dates per species, births, weaning, and upgrading a young animal to its next category.
+- **Finance (المالية):** income and expenses by month (feed, vet, «معاشات الرعاة», electricity and water, transport, and more), with sales, purchases and feed invoices linked in automatically. Restoring a sold animal also removes its sale income.
+- **Official monthly report (التقارير):** a formal document with the farm details and five sections: herd, stock issued, finance, health and vaccination, and current stock. It downloads as a standalone HTML file ready to print, or copies as text.
+- **Export:** CSV files for the herd, inventory, movements, finance, health and needs, plus a full backup and restore.
 
 ## Files
 
 | File | Contents |
 |---|---|
-| `index.html` | Page structure and icons |
-| `assets/core.js` | Constants, terms, calculations (stock, need, due dates) and demo data |
-| `assets/app.js` | Screens, forms and saving |
-| `assets/app.css` | Design (light and dark, phone and computer) |
+| `index.html` | Page structure, header and icons |
+| `assets/core.js` | Constants, Emirati terms, calculations (stock, need, due dates) and demo data |
+| `assets/app.js` | Screens, forms, the official report and saving |
+| `assets/app.css` | Official design (light and dark, phone and computer, print) |
 | `tools/make-seed.js` | Builds the demo data files for loading into the database |
 
 ## Running
@@ -27,4 +34,4 @@ An Arabic platform for managing a livestock farm: camels, sheep, goats and cattl
 - **As a Claude artifact:** data is saved to a shared database and synced across devices.
 - **Opening `index.html` directly in a browser:** runs in local mode on the device (localStorage) with demo data.
 
-Prices and rations in the demo data are approximate samples. Change them from the «الإعدادات» (Settings) page and the rations editor.
+Prices and feed amounts in the demo data are approximate samples at UAE market levels. Change them from the «الإعدادات» (Settings) page and the feed amounts editor.

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>منصة الحلال</title>
-<meta name="claude:search" content="منصة لإدارة مزرعة مواشي: سجل الحلال من إبل وأغنام وماعز وأبقار، والأعلاف والعليقة اليومية، والمخزون، والتحصينات، والتكاثر والمواليد، والمالية. تحسب الاحتياج الشهري من كل علف بالكيلو والأكياس والتكلفة، وكم يوماً يكفي المخزون. تصميم عربي بشريط سدو أحمر، وتعمل على الجوال بشريط تبويبات سفلي. تشبه برامج إدارة القطيع ودفاتر الحلال.">
-<meta name="theme-color" content="#7d171b">
+<meta name="claude:search" content="منصة رسمية لإدارة العِزَب والثروة الحيوانية في الإمارات، بالدرهم الإماراتي ومصطلحات أهل الحلال: سجل الإبل والأغنام والماعز والأبقار، وعلف اليوم ومقادير العلف، والمخزون، والتحصينات، والتكاثر والمواليد، والمالية، وتقرير شهري رسمي قابل للتنزيل. تحسب احتياج كل علف بالكيلو والأكياس والدرهم، وكم يوماً يكفي المخزون. هوية خضراء رسمية بشريط علوي أخضر داكن وقائمة جانبية مقسمة، وتعمل على الجوال بشريط تبويبات سفلي.">
+<meta name="theme-color" content="#0a3f30">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
@@ -48,20 +48,23 @@
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#home">
-      <svg viewBox="0 0 32 24" aria-hidden="true"><use href="#g-camel"/></svg>
-      <span><b id="farmName">منصة الحلال</b><small id="today"></small></span>
+    <a class="brand" href="#home" aria-label="منصة الحلال، الرئيسية">
+      <span class="emb"><svg viewBox="0 0 32 24" aria-hidden="true"><use href="#g-camel"/></svg></span>
+      <span><b>منصة الحلال</b><small>نظام إدارة العِزَب والثروة الحيوانية</small></span>
     </a>
+    <div class="hmeta hide-md">
+      <span id="farmBox" hidden><small>العزبة</small><b id="farmName"></b></span>
+      <span><small>التاريخ</small><b id="today"></b></span>
+    </div>
     <span class="sync" id="sync"><i></i><span>جاري التحميل</span></span>
-    <button class="btn onband hide-sm" type="button" data-act="quick"><svg class="i"><use href="#i-plus"/></svg>إضافة</button>
+    <button class="btn onband hide-sm" type="button" data-act="quick"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>إضافة</button>
   </div>
-  <div class="sadu" aria-hidden="true"></div>
 </header>
 
 <div class="shell">
   <nav class="side" id="side" aria-label="الأقسام"></nav>
   <main id="main" tabindex="-1">
-    <div class="wrap"><p class="note">جاري تحميل بيانات المزرعة…</p></div>
+    <div class="wrap"><p class="note">جاري تحميل بيانات العزبة…</p></div>
   </main>
 </div>
 
