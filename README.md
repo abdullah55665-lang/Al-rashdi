@@ -29,10 +29,28 @@ An Arabic platform for managing livestock farms (عِزَب) in the UAE: camels,
 | `assets/app.js` | Screens, forms, the official report and saving |
 | `assets/app.css` | Official design (light and dark, phone and computer, print) |
 | `tools/make-seed.js` | Builds the demo data files for loading into the database |
+| `tools/serve.js` | A small local server with no dependencies (`npm start`) |
+| `tests/` | Calculation tests (`npm test`) and browser tests with Playwright (`npm run test:e2e`) |
+| `DEVELOPING.md` | Developer guide in Arabic: how the code works, the data model, connecting another database, common changes and deployment |
 
 ## Running
 
-- **As a Claude artifact:** data is saved to a shared database and synced across devices.
+There is no build step and nothing to install to run it.
+
 - **Opening `index.html` directly in a browser:** runs in local mode on the device (localStorage) with demo data.
+- **`npm start`** (Node.js 18 or later): serves the folder at `http://localhost:8080` and prints a link for phones on the same Wi-Fi network.
+- **As a Claude artifact:** data is saved to a shared database and synced across devices.
+- **On any static host** (GitHub Pages, Netlify, Cloudflare Pages): upload the folder as it is. Each visitor's data then stays in their own browser.
 
 Prices and feed amounts in the demo data are approximate samples at UAE market levels. Change them from the «الإعدادات» (Settings) page and the feed amounts editor.
+
+## Development
+
+```bash
+npm test                          # calculations and demo data, no install needed
+npm install                       # once, for the browser tests
+npx playwright install chromium
+npm run test:e2e                  # every screen and the daily flows at phone and computer sizes
+```
+
+See `DEVELOPING.md` for the code map, the data model and how to connect another database.

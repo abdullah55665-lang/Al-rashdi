@@ -8,5 +8,6 @@ const chunks = [];
 for (let i = 0; i < ops.length; i += 50) chunks.push(ops.slice(i, i + 50));
 const fs = require('fs');
 const dir = process.argv[3] || '.';
+fs.mkdirSync(dir, { recursive: true });
 chunks.forEach((ch, i) => fs.writeFileSync(dir + '/seed-' + (i + 1) + '.json', JSON.stringify(ch)));
 console.log('ops', ops.length, 'chunks', chunks.length, 'bytes', chunks.map((c) => JSON.stringify(c).length).join(' '));
