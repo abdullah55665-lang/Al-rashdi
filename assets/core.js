@@ -176,7 +176,7 @@
     const ts = (date) => parseD(date).getTime() + (tsc++);
 
     const config = {
-      farmName: 'مزرعة الرشدي',
+      farmName: 'منصة الحلال',
       currency: 'ر.س',
       wastePct: 5,
       boostPct: 15,
