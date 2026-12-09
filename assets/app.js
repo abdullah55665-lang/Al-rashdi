@@ -144,7 +144,7 @@
   }
   function writeFail(e) {
     const code = (e && e.code) || 'unavailable';
-    if (code === 'invalid_argument') { Store.readonly = true; toast('لا تملك صلاحية التعديل على هذه البيانات'); }
+    if (code === 'invalid_argument') { if (!Store.readonly) { Store.readonly = true; schedule(); } toast('لا تملك صلاحية التعديل على هذه البيانات: المنصة للعرض فقط'); }
     else if (code === 'quota_exceeded') toast('امتلأت سعة قاعدة البيانات. احذف سجلات قديمة ثم أعد المحاولة');
     else toast('تعذر الحفظ الآن، تحقق من الاتصال ثم أعد المحاولة');
   }
@@ -202,7 +202,15 @@
         return;
       }
     }
-    if (db) startDb(db); else startLocal();
+    if (db) { startDb(db); roCheck(cl); } else startLocal();
+  }
+  // من يملك العرض فقط يرى المنصة بلا أزرار تعديل. إن لم يُعرف ذلك مسبقاً فأول حفظ مرفوض يكشفه.
+  async function roCheck(cl) {
+    try {
+      const u = await cl.use('user');
+      if (!u || typeof u.can !== 'function') return;
+      if ((await u.can('data.write')) === false) { Store.readonly = true; schedule(); }
+    } catch (e) { /* غير معروف: يقرره أول حفظ */ }
   }
 
   // ---------- مشتقات ----------
@@ -328,6 +336,7 @@
     if (!allLoaded() && Store.mode !== 'local') html = loadingView();
     else if (Store.mode === 'db' && !S.animals.length && !S.items.length && !S.config) html = onboardView();
     else html = (VIEWS[UI.route] || VIEWS.home)(D);
+    document.body.classList.toggle('ro', !!Store.readonly);
     main.innerHTML = '<div class="wrap' + (UI.anim ? ' anim' : '') + '">' + crumb() + modeBanner() + html + '</div>';
     if (UI.anim) setTimeout(() => { UI.anim = false; }, 900);
     if (keep && keep.id) {
@@ -362,6 +371,7 @@
     return '<nav class="crumb" aria-label="المسار"><a href="#home">منصة الحلال</a>' + (r.id === 'home' ? '' : '<i>/</i><span>' + g.name + '</span>') + '<i>/</i><b>' + r.name + '</b></nav>';
   }
   function modeBanner() {
+    if (Store.readonly) return '<div class="banner info"><p>تتصفح بيانات العزبة للعرض فقط. التعديل لصاحب المنصة ومن منحهم صلاحية التعديل.</p></div>';
     if (Store.lateDb) return '<div class="banner info"><p>قاعدة البيانات السحابية أصبحت متاحة. البيانات الحالية محفوظة على هذا الجهاز فقط.</p><button class="btn sm" type="button" data-act="useDb">الانتقال للسحابة</button></div>';
     if (Store.mode === 'local' && UI.route === 'home') return '<div class="banner info"><p>تعمل المنصة الآن بوضع الجهاز: البيانات تُحفظ في هذا المتصفح فقط. افتح الرابط من حسابك في Claude لتتزامن بين الجوال والكمبيوتر.</p></div>';
     if (Store.slow) return '<div class="banner"><p>تعذر الوصول لقاعدة البيانات حتى الآن. ما يظهر قد لا يكون آخر نسخة.</p></div>';
@@ -371,6 +381,7 @@
     return '<div class="ph"><div><h1>جاري تحميل بيانات العزبة</h1><p>نقرأ سجل الحلال والمخزون من قاعدة البيانات.</p></div></div><div class="kpis">' + '<div class="kpi"><span>…</span><b>—</b></div>'.repeat(4) + '</div>';
   }
   function onboardView() {
+    if (Store.readonly) return '<div class="ph"><div><h1>لم تُدخل بيانات هذه العزبة بعد</h1><p>ستظهر هنا عندما يضيفها صاحب المنصة.</p></div></div>';
     return '<div class="ph"><div><h1>ابدأ إعداد عزبتك</h1><p>قاعدة البيانات جاهزة وفارغة. حمّل بيانات تجريبية لتجربة كل الأقسام، أو ابدأ بإدخال حلالك مباشرة.</p></div></div>' +
       '<div class="g3"><button class="kpi" type="button" data-act="seed"><span>مستحسن للتجربة</span><b>بيانات تجريبية</b><small>102 رأس، 20 صنف علف ودواء، حركات شهر كامل</small></button>' +
       '<button class="kpi" type="button" data-act="startEmpty"><span>للبدء الفعلي</span><b>عزبة فارغة</b><small>أصناف الأعلاف الأساسية ومقاديرها جاهزة، بدون حلال</small></button></div>';
@@ -823,7 +834,7 @@
       reportHtml(monthData(D, mk)) +
       '<section class="card"><h2>تصدير الجداول <small>CSV يفتح في Excel</small></h2><div class="sheet">' +
       [['herd', 'سجل الحلال', 'herd'], ['stock', 'المخزون الحالي', 'box'], ['moves', 'حركات المخزون', 'out'], ['money', 'القيود المالية', 'coins'], ['health', 'السجل الصحي', 'health'], ['mating', 'سجل التلقيح', 'heart'], ['needs', 'الاحتياج الشهري', 'wheat']].map(([k, t, i]) => '<button type="button" data-act="csv" data-id="' + k + '">' + ic(i) + t + '</button>').join('') + '</div></section>' +
-      '<section class="card"><h2>النسخ الاحتياطي</h2><p class="note" style="margin-bottom:12px">ملف JSON يحتوي كل بيانات العزبة. احتفظ به دورياً، ويمكن استيراده لاحقاً.</p><div class="acts"><button class="btn" type="button" data-act="backup">' + ic('down') + 'تنزيل نسخة احتياطية</button><label class="btn">' + ic('in') + 'استيراد نسخة<input type="file" id="importFile" accept=".json,application/json" hidden></label></div></section>';
+      '<section class="card"><h2>النسخ الاحتياطي</h2><p class="note" style="margin-bottom:12px">ملف JSON يحتوي كل بيانات العزبة. احتفظ به دورياً، ويمكن استيراده لاحقاً.</p><div class="acts"><button class="btn" type="button" data-act="backup">' + ic('down') + 'تنزيل نسخة احتياطية</button><label class="btn" data-ro-hide>' + ic('in') + 'استيراد نسخة<input type="file" id="importFile" accept=".json,application/json" hidden></label></div></section>';
   };
 
   // ===== الإعدادات =====
@@ -887,8 +898,9 @@
       try {
         const r = await o.onSubmit(f, Object.fromEntries(new FormData(f)));
         if (r !== false) close();
-      } catch (err) { console.error(err); } finally { if (btn) btn.disabled = false; }
+      } catch (err) { if (!(err && err.code)) console.error(err); if (Store.readonly) close(); } finally { if (btn) btn.disabled = false; }
     });
+    if (Store.readonly) { const ft = f.querySelector('footer'); if (ft && ![...ft.children].some((c) => getComputedStyle(c).display !== 'none' && !c.classList.contains('sp'))) ft.remove(); }
     if (o.onMount) o.onMount(f, close);
     return { f, close };
   }
@@ -1710,17 +1722,26 @@
     editPen: (el) => penForm(S.pens.find((p) => p.id === el.dataset.id)),
     delPen: async (el) => { await del('pens', el.dataset.id); closeTop(); toast('حُذفت الحظيرة'); },
     seed: () => confirmBox('تحميل البيانات التجريبية', 'ستُضاف بيانات عزبة تجريبية (102 رأس وأعلاف وحركات). السجلات التجريبية السابقة تُستبدل، وما أضفته أنت يبقى.', 'تحميل', () => { bulkWrite(C.makeDemo(C.today())).then(() => toast('حُمّلت البيانات التجريبية')).catch((e) => toast('توقف التحميل: ' + ((e && e.code) || 'خطأ'))); }),
-    startEmpty: async () => { const d = C.makeDemo(C.today()); await bulkWrite({ config: d.config, items: d.items, pens: d.pens }); toast('جاهزة. أضف حلالك الآن'); },
+    startEmpty: async () => { const d = C.makeDemo(C.today()); try { await bulkWrite({ config: d.config, items: d.items, pens: d.pens }); toast('جاهزة. أضف حلالك الآن'); } catch (e) { if (!Store.readonly) toast('توقف الإعداد: ' + ((e && e.code) || 'خطأ')); } },
     wipe: () => dialog({
       title: 'حذف كل البيانات', body: '<p>سيُحذف كل شيء: الحلال والمخزون والسجلات والمالية. اكتب كلمة <b>حذف</b> للتأكيد.</p>' + fld({ id: 'confirm', label: 'التأكيد', value: '', req: true }), ok: 'حذف نهائي',
       onSubmit: async (f, v) => { if (v.confirm.trim() !== 'حذف') { toast('اكتب كلمة حذف للتأكيد'); return false; } wipeAll().then(() => toast('حُذفت كل البيانات')); },
     }),
     useDb: () => { const d = Store.lateDb; Store.lateDb = null; startDb(d); },
   };
+  const WRITE_ACTS = ['quick', 'addAnimal', 'editAnimal', 'weigh', 'eventFor', 'sell', 'gone', 'restore', 'delAnimal', 'rations', 'buyLow', 'buyPlan', 'buy', 'ration', 'issue', 'count', 'addItem', 'editItem', 'delItem', 'delMove', 'event', 'evprog', 'evdue', 'delEvent', 'healed', 'mating', 'preg', 'birth', 'wean', 'grow', 'addMoney', 'delMoney', 'addPen', 'editPen', 'delPen', 'seed', 'startEmpty', 'wipe'];
+  (function () {
+    const st = document.createElement('style');
+    st.textContent = WRITE_ACTS.map((a) => 'body.ro [data-act="' + a + '"]').concat(['body.ro [data-ro-hide]', 'body.ro #cfgForm [type=submit]']).join(',') + '{display:none!important}';
+    document.head.appendChild(st);
+  })();
+  // أخطاء الحفظ تُعرض للمستخدم في writeFail، فلا تُترك كأخطاء غير معالجة
+  window.addEventListener('unhandledrejection', (e) => { if (e.reason && e.reason.code) e.preventDefault(); });
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (el && ACT[el.dataset.act]) {
       e.preventDefault();
+      if (Store.readonly && WRITE_ACTS.includes(el.dataset.act)) { toast('المنصة للعرض فقط'); return; }
       const top = el.closest('[data-close]') || el.hasAttribute('data-close');
       if (top) closeTop();
       ACT[el.dataset.act](el, e);
@@ -1745,6 +1766,8 @@
       const v = Math.max(0, num(t.value));
       clearTimeout(cfgTimer);
       cfgTimer = setTimeout(() => { putCfg(Object.assign({}, cfg(), { [key]: v })); }, 300);
+    } else if (t.id === 'importFile' && t.files && t.files[0] && Store.readonly) {
+      t.value = ''; toast('المنصة للعرض فقط');
     } else if (t.id === 'importFile' && t.files && t.files[0]) {
       const file = t.files[0];
       file.text().then((txt) => {
@@ -1759,6 +1782,7 @@
   $('#main').addEventListener('submit', async (e) => {
     if (e.target.id !== 'cfgForm') return;
     e.preventDefault();
+    if (Store.readonly) { toast('المنصة للعرض فقط'); return; }
     const v = Object.fromEntries(new FormData(e.target));
     const c = cfg();
     const species = C.SPECIES.filter((s) => v['sp_' + s.id]).map((s) => s.id);
