@@ -274,7 +274,7 @@
     camelNames.forEach((nm, i) => {
       const a = add({ sp: 'camel', cat: 'camel_f', name: nm, breed: i % 4 === 3 ? 'وضح' : (i % 5 === 4 ? 'مغاتير' : 'مجاهيم'), born: addDays(T, -365 * between(5, 14) - between(0, 300)), weight: between(430, 520), pen: 'p_camel', repro: camelRepro[i], origin: i < 7 ? 'مولود' : 'شراء' });
       if (a.origin === 'شراء') { a.buyPrice = between(10, 14) * 1000; a.buyDate = addDays(T, -between(500, 1400)); }
-      if (a.repro === 'عشار') { a.matedOn = addDays(T, -(config.gest.camel - camelDue[i])); a.sire = sire.id; }
+      if (a.repro === 'عشار') { a.matedOn = addDays(T, -(config.gest.camel - camelDue[i])); a.mateSire = sire.id; }
       if (a.repro === 'مرضع') camelMoms.push(a);
     });
     add({ sp: 'camel', cat: 'camel_ym', name: 'مسفر', breed: 'مجاهيم', born: addDays(T, -365 * 3 - 80), weight: 390, pen: 'p_camel', dam: camelMoms[0].id, sire: sire.id });
@@ -295,8 +295,8 @@
       let repro = 'حايل';
       if (i < 14) repro = 'عشار'; else if (i < 22) repro = 'مرضع'; else if (i < 26) repro = 'ملقحة';
       const e = add({ sp: 'sheep', cat: 'sheep_ewe', breed: i % 5 === 0 ? 'نجدي' : 'نعيمي', born: addDays(T, -between(420, 2300)), weight: between(52, 68), pen: 'p_naimi', repro });
-      if (repro === 'عشار') { e.matedOn = addDays(T, -(config.gest.sheep - [6, 11, 15, 19, 24, 33, 40, 48, 57, 66, 78, 90, 104, 118][i])); e.sire = rams[i % 2].id; }
-      if (repro === 'ملقحة') { e.matedOn = addDays(T, -between(12, 30)); e.sire = rams[i % 2].id; }
+      if (repro === 'عشار') { e.matedOn = addDays(T, -(config.gest.sheep - [6, 11, 15, 19, 24, 33, 40, 48, 57, 66, 78, 90, 104, 118][i])); e.mateSire = rams[i % 2].id; }
+      if (repro === 'ملقحة') { e.matedOn = addDays(T, -between(12, 30)); e.mateSire = rams[i % 2].id; }
       if (i % 9 === 4 && e.breed === 'نعيمي') { e.origin = 'شراء'; e.buyPrice = between(12, 16) * 100; e.buyDate = addDays(T, -between(200, 900)); }
       ewes.push(e);
     }
@@ -318,7 +318,7 @@
       let repro = 'حايل';
       if (i < 3) repro = 'عشار'; else if (i < 5) repro = 'مرضع';
       const d = add({ sp: 'goat', cat: 'goat_doe', breed: i % 3 === 2 ? 'شامي' : 'محلي', born: addDays(T, -between(500, 2000)), weight: between(38, 52), pen: 'p_goat', repro });
-      if (repro === 'عشار') { d.matedOn = addDays(T, -(config.gest.goat - [20, 45, 80][i])); d.sire = buck.id; }
+      if (repro === 'عشار') { d.matedOn = addDays(T, -(config.gest.goat - [20, 45, 80][i])); d.mateSire = buck.id; }
       if (repro === 'مرضع') d.lastBirth = addDays(T, -[35, 60][i - 3]);
       does.push(d);
     }
@@ -331,7 +331,7 @@
     // الأبقار
     const cows = [
       add({ sp: 'cattle', cat: 'cattle_cow', name: 'حلوة', breed: 'هولشتاين', born: addDays(T, -365 * 5), weight: 560, pen: 'p_cattle', repro: 'مرضع', origin: 'شراء', buyPrice: 8000, buyDate: addDays(T, -800), lastBirth: addDays(T, -70) }),
-      add({ sp: 'cattle', cat: 'cattle_cow', name: 'بيضا', breed: 'محلي', born: addDays(T, -365 * 6), weight: 410, pen: 'p_cattle', repro: 'عشار', matedOn: addDays(T, -230), origin: 'شراء', buyPrice: 6500, buyDate: addDays(T, -1100) }),
+      add({ sp: 'cattle', cat: 'cattle_cow', name: 'بيضا', breed: 'محلي', born: addDays(T, -365 * 6), weight: 410, pen: 'p_cattle', repro: 'عشار', matedOn: addDays(T, -230), mateSireName: 'ثور فريزيان من عزبة الجيران', origin: 'شراء', buyPrice: 6500, buyDate: addDays(T, -1100) }),
       add({ sp: 'cattle', cat: 'cattle_cow', name: 'نوره', breed: 'محلي', born: addDays(T, -365 * 4), weight: 390, pen: 'p_cattle', repro: 'حايل', origin: 'مولود' }),
     ];
     add({ sp: 'cattle', cat: 'cattle_calf', sex: 'm', breed: 'هولشتاين', born: cows[0].lastBirth, weight: 95, pen: 'p_cattle', dam: cows[0].id });
@@ -364,7 +364,7 @@
     ev({ kind: 'vaccine', title: 'فيتامينات AD3E', date: addDays(T, -35), animals: liveOf(['sheep']).slice(0, 40), cost: 120, item: 'm_vit' });
     // تلقيح وفحص حمل وولادات
     animals.filter((a) => a.matedOn).forEach((a) => {
-      ev({ kind: 'mating', title: 'تلقيح', date: a.matedOn, animals: [a.id], sire: a.sire || '' });
+      ev({ kind: 'mating', title: 'تلقيح', date: a.matedOn, animals: [a.id], sire: a.mateSire || '', sireName: a.mateSireName || '' });
       if (a.repro === 'عشار' && diffDays(a.matedOn, T) > 45) ev({ kind: 'preg', title: 'فحص حمل', date: addDays(a.matedOn, 40), animals: [a.id], result: 'عشار', note: 'بالسونار' });
     });
     animals.filter((a) => a.dam && a.born && diffDays(a.born, T) <= 400).forEach((b) => {

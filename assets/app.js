@@ -171,11 +171,19 @@
       done();
     }, (err) => { Store.err = err && err.code; Store.loaded.config = true; done(); });
   }
+  // البيانات القديمة كانت تحفظ فحل التلقيح في خانة الأب: يُنقل إذا طابق سجل التلقيح نفسه
+  function splitMateSire(d) {
+    (d.animals || []).forEach((a) => {
+      if (a.mateSire !== undefined || a.mateSireName !== undefined || !a.matedOn || !a.sire) return;
+      if ((d.events || []).some((e) => e.kind === 'mating' && e.date === a.matedOn && (e.animals || []).includes(a.id) && e.sire === a.sire)) { a.mateSire = a.sire; a.sire = ''; }
+    });
+  }
   function startLocal() {
     Store.mode = 'local';
     let data = null;
     try { data = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { data = null; }
     if (!data || !Array.isArray(data.animals)) data = C.makeDemo(C.today());
+    splitMateSire(data);
     COLS.forEach((c) => { S[c] = Array.isArray(data[c]) ? data[c] : []; Store.loaded[c] = true; });
     S.config = data.config || null; Store.loaded.config = true;
     saveLocal(); schedule();
@@ -452,7 +460,7 @@
       const cost = (m.lines || []).reduce((s, l) => s + (num(l.cost) || 0), 0);
       r.push({ date: m.date, ts: m.ts || 0, html: '<b>' + t + '</b> · ' + esc(m.note || '') + '<small>' + (m.lines || []).slice(0, 3).map((l) => esc((D.itemMap[l.item] || {}).name || l.item)).join('، ') + ((m.lines || []).length > 3 ? ' و' + ((m.lines || []).length - 3) + ' أخرى' : '') + (cost ? ' · ' + mon(cost) : '') + '</small>' });
     });
-    S.events.forEach((e) => r.push({ date: e.date, ts: e.ts || 0, html: '<b>' + esc(evName(e.kind)) + '</b> · ' + esc(e.title || '') + '<small>' + esc(groupTxt(D, e.animals || [])) + '</small>' }));
+    S.events.forEach((e) => r.push({ date: e.date, ts: e.ts || 0, html: '<b>' + esc(evName(e.kind)) + '</b> · ' + esc(e.title || '') + '<small>' + esc(groupTxt(D, e.animals || [])) + (e.kind === 'mating' && (e.sire || e.sireName) ? ' · الفحل ' + esc(sireTxt(D, e.sire, e.sireName)) : '') + '</small>' }));
     S.money.forEach((m) => r.push({ date: m.date, ts: m.ts || 0, html: '<b>' + (m.kind === 'inc' ? 'إيراد' : 'مصروف') + '</b> · ' + esc(m.cat) + '<small>' + mon(m.amount) + (m.note ? ' · ' + esc(m.note) : '') + '</small>' }));
     return r.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts));
   }
@@ -492,7 +500,7 @@
     const base = S.animals.filter((a) => (f.st === 'all' ? true : f.st === 'active' ? C.isLive(a) : a.status === f.st));
     const q = f.q.trim();
     let list = base.filter((a) => (!f.sp || a.sp === f.sp) && (!f.cat || a.cat === f.cat) && (!f.pen || a.pen === f.pen) &&
-      (!q || [a.tag, a.name, a.breed, a.note, catName(a.cat), a.repro, a.health].some((v) => String(v || '').includes(q))));
+      (!q || [a.tag, a.name, a.breed, a.note, catName(a.cat), a.repro, a.health, a.mateSireName, a.sireName].some((v) => String(v || '').includes(q))));
     list = list.sort((a, b) => C.SPECIES.findIndex((s) => s.id === a.sp) - C.SPECIES.findIndex((s) => s.id === b.sp) || C.CATS.findIndex((c) => c.id === a.cat) - C.CATS.findIndex((c) => c.id === b.cat) || String(a.tag).localeCompare(String(b.tag), 'ar', { numeric: true }));
     const val = list.filter(C.isLive).reduce((s, a) => s + (num(D.c.market[a.cat]) || 0), 0);
     const byCat = {};
@@ -639,11 +647,24 @@
     const recentBirths = S.events.filter((e) => e.kind === 'birth').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12);
     return '<div class="ph"><div><h1>التكاثر والمواليد</h1><p>موعد الولادة = تاريخ التلقيح + مدة الحمل (' + spOn(D).map((s) => s.name + ' ' + nf(num(D.c.gest[s.id]) || s.gest) + ' يوماً').join('، ') + ').</p></div><div class="acts"><button class="btn" type="button" data-act="mating">تسجيل تلقيح</button><button class="btn" type="button" data-act="preg">فحص حمل</button><button class="btn pri" type="button" data-act="birth">' + ic('plus') + 'تسجيل ولادة</button></div></div>' +
       '<div class="kpis"><div class="kpi warn"><span>عشار</span><b>' + nf(preg.length) + '</b><small>' + nf(preg.filter((p) => p.days <= 30).length) + ' تلد خلال 30 يوماً</small></div><div class="kpi"><span>ملقحة بانتظار الفحص</span><b>' + nf(mated.length) + '</b><small>' + nf(mated.filter((a) => C.diffDays(a.matedOn || D.t, D.t) >= (PREG_CHECK[a.sp] || 40)).length) + ' مستحقة للفحص</small></div><div class="kpi good"><span>مواليد آخر 12 شهراً</span><b>' + nf(babies) + '</b><small>' + nf(births.length) + ' ولادة</small></div><div class="kpi"><span>نسبة الولادة السنوية</span><b>' + (breeders ? nf((births.length / breeders) * 100) + '%' : '—') + '</b><small>من ' + nf(breeders) + ' أم منتجة</small></div><div class="kpi ' + (deadYoung ? 'bad' : '') + '"><span>نفوق المواليد</span><b>' + (babies ? nf((deadYoung / babies) * 100, 1) + '%' : '—') + '</b><small>' + nf(deadYoung) + ' رأس خلال السنة</small></div></div>' +
-      '<section class="card"><h2>العشار حسب موعد الولادة</h2>' + (preg.length ? '<div class="tw"><table class="stack"><thead><tr><th>الأم</th><th>التلقيح</th><th>الولادة المتوقعة</th><th>مدة الحمل</th><th></th></tr></thead><tbody>' + preg.map((p) => '<tr><td class="h">' + esc(catName(p.a.cat)) + ' ' + aLabel(p.a) + '<small>' + esc(spName(p.a.sp)) + ' · ' + esc(p.a.breed || '') + (p.a.sire && D.amap[p.a.sire] ? ' · الفحل ' + esc(aText(D.amap[p.a.sire])) : '') + '</small></td><td data-l="التلقيح">' + ddy(p.a.matedOn) + '</td><td data-l="الولادة المتوقعة"><span class="chip ' + (p.days < 0 ? 'red' : p.days <= 21 ? 'tan' : 'line') + '">' + esc(ddyT(p.due)) + ' · ' + rel(p.days) + '</span></td><td data-l="مدة الحمل" style="min-width:8em"><div class="trk"><i class="' + (p.days <= 21 ? 'warn' : 'ink') + '" style="width:' + p.pct.toFixed(0) + '%"></i></div></td><td class="n"><button class="btn sm" type="button" data-act="birth" data-id="' + esc(p.a.id) + '">ولادة</button></td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">لا توجد عشار مسجلة.</div>') + '</section>' +
-      '<div class="g2"><section class="card"><h2>ملقحة بانتظار فحص الحمل</h2>' + (mated.length ? '<ul class="alerts">' + mated.map((a) => { const d = C.diffDays(a.matedOn || D.t, D.t); const ready = d >= (PREG_CHECK[a.sp] || 40); return alertRow({ lvl: ready ? 'warn' : 'ok', t: esc(catName(a.cat)) + ' ' + aLabel(a), s: 'ملقحة منذ ' + daysW(d) + (ready ? ' · جاهزة للفحص' : ' · الفحص بعد ' + daysW((PREG_CHECK[a.sp] || 40) - d)), act: 'preg', id: a.id, b: 'فحص' }); }).join('') + '</ul>' : '<div class="empty">لا يوجد.</div>') + '</section>' +
+      '<section class="card"><h2>العشار حسب موعد الولادة</h2>' + (preg.length ? '<div class="tw"><table class="stack"><thead><tr><th>الأم</th><th>التلقيح</th><th>الولادة المتوقعة</th><th>مدة الحمل</th><th></th></tr></thead><tbody>' + preg.map((p) => '<tr><td class="h">' + esc(catName(p.a.cat)) + ' ' + aLabel(p.a) + '<small>' + esc(spName(p.a.sp)) + ' · ' + esc(p.a.breed || '') + (sireTxt(D, p.a.mateSire, p.a.mateSireName) ? ' · الفحل ' + esc(sireTxt(D, p.a.mateSire, p.a.mateSireName)) : '') + '</small></td><td data-l="التلقيح">' + ddy(p.a.matedOn) + '</td><td data-l="الولادة المتوقعة"><span class="chip ' + (p.days < 0 ? 'red' : p.days <= 21 ? 'tan' : 'line') + '">' + esc(ddyT(p.due)) + ' · ' + rel(p.days) + '</span></td><td data-l="مدة الحمل" style="min-width:8em"><div class="trk"><i class="' + (p.days <= 21 ? 'warn' : 'ink') + '" style="width:' + p.pct.toFixed(0) + '%"></i></div></td><td class="n"><button class="btn sm" type="button" data-act="birth" data-id="' + esc(p.a.id) + '">ولادة</button></td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">لا توجد عشار مسجلة.</div>') + '</section>' +
+      '<div class="g2"><section class="card"><h2>ملقحة بانتظار فحص الحمل</h2>' + (mated.length ? '<ul class="alerts">' + mated.map((a) => { const d = C.diffDays(a.matedOn || D.t, D.t); const ready = d >= (PREG_CHECK[a.sp] || 40); return alertRow({ lvl: ready ? 'warn' : 'ok', t: esc(catName(a.cat)) + ' ' + aLabel(a), s: 'ملقحة منذ ' + daysW(d) + (sireTxt(D, a.mateSire, a.mateSireName) ? ' من ' + esc(sireTxt(D, a.mateSire, a.mateSireName)) : '') + (ready ? ' · جاهزة للفحص' : ' · الفحص بعد ' + daysW((PREG_CHECK[a.sp] || 40) - d)), act: 'preg', id: a.id, b: 'فحص' }); }).join('') + '</ul>' : '<div class="empty">لا يوجد.</div>') + '</section>' +
       '<section class="card"><h2>المرضعات وموعد الفطام</h2>' + (milk.length ? '<ul class="alerts">' + milk.map((a) => { const w = a.lastBirth ? C.addDays(a.lastBirth, WEAN[a.sp] || 90) : ''; const d = w ? C.diffDays(D.t, w) : null; return alertRow({ lvl: d != null && d <= 0 ? 'warn' : 'ok', t: esc(catName(a.cat)) + ' ' + aLabel(a), s: (a.lastBirth ? 'ولدت ' + ddyT(a.lastBirth) + ' · الفطام ' + (d <= 0 ? 'مستحق' : rel(d)) : 'تاريخ الولادة غير مسجل'), act: 'wean', id: a.id, b: 'فطام' }); }).join('') + '</ul>' : '<div class="empty">لا يوجد.</div>') + '</section></div>' +
+      mateRegister(D) +
       '<section class="card"><h2>آخر المواليد</h2>' + (recentBirths.length ? '<div class="tw"><table class="stack"><thead><tr><th>التاريخ</th><th>الأم</th><th>المولود</th><th>الحالة الآن</th></tr></thead><tbody>' + recentBirths.map((e) => { const m = D.amap[(e.animals || [])[0]]; const bs = (e.babies || []).map((id) => D.amap[id]).filter(Boolean); return '<tr><td class="h">' + ddy(e.date) + '</td><td data-l="الأم">' + aLabel(m) + '</td><td data-l="المولود">' + (bs.length ? bs.map((b) => '<button class="lnk" type="button" data-act="animal" data-id="' + esc(b.id) + '">' + esc(b.tag) + '</button> ' + (b.sex === 'm' ? 'ذكر' : 'أنثى')).join('، ') : esc(e.note || '')) + '</td><td data-l="الحالة الآن"><span class="chips">' + bs.map(chipsFor).join('') + '</span></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">لا مواليد مسجلة.</div>') + '</section>';
   };
+
+  // سجل التلقيح: كل أنثى موجودة لها تلقيح مسجل، الأحدث أولاً
+  function mateRegister(D) {
+    const fem = D.live.filter((a) => a.sex === 'f');
+    const list = fem.filter((a) => a.matedOn).sort((x, y) => (x.matedOn < y.matedOn ? 1 : x.matedOn > y.matedOn ? -1 : String(x.tag).localeCompare(String(y.tag), 'ar', { numeric: true })));
+    const none = fem.filter((a) => !a.matedOn && (C.catById(a.cat) || {}).breeder).length;
+    return '<section class="card"><div class="ch"><h2>سجل التلقيح</h2><button class="btn sm" type="button" data-act="csv" data-id="mating">' + ic('down') + 'تصدير</button></div>' +
+      '<p class="note">' + nf(list.length) + ' أنثى لها تلقيح مسجل' + (none ? ' · ' + nf(none) + ' أنثى منتجة بلا تلقيح مسجل (أضفه من بطاقتها: تعديل ← بيانات التلقيح)' : '') + '</p>' +
+      (list.length ? '<div class="tw"><table class="stack"><thead><tr><th>الأنثى</th><th>تاريخ التلقيح</th><th>الفحل الملقح</th><th>الحالة</th><th>الولادة المتوقعة</th></tr></thead><tbody>' +
+        list.map((a) => { const due = a.repro === 'عشار' ? C.addDays(a.matedOn, num(D.c.gest[a.sp]) || C.spById(a.sp).gest) : ''; return '<tr class="click" data-act="animal" data-id="' + esc(a.id) + '"><td class="h">' + esc(catName(a.cat)) + ' ' + aLabel(a) + '<small>' + esc(spName(a.sp)) + (a.breed ? ' · ' + esc(a.breed) : '') + '</small></td><td data-l="تاريخ التلقيح">' + ddy(a.matedOn) + '</td><td data-l="الفحل الملقح">' + esc(sireTxt(D, a.mateSire, a.mateSireName) || '—') + '</td><td data-l="الحالة">' + (a.repro ? '<span class="chip ' + (a.repro === 'عشار' ? 'tan' : a.repro === 'مرضع' ? 'green' : 'line') + '">' + esc(a.repro) + '</span>' : '—') + '</td><td data-l="الولادة المتوقعة">' + (due ? ddy(due) : '—') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<div class="empty">لا يوجد تلقيح مسجل بعد.</div>') + '</section>';
+  }
 
   // ===== المالية =====
   function moneyEntries() {
@@ -801,7 +822,7 @@
       '<div class="ctl"><div class="seg"><button type="button" data-act="rmonth" data-id="-1" aria-label="الشهر السابق">' + ic('prev') + '</button><button type="button" aria-pressed="true">' + esc(monthName(mk)) + '</button><button type="button" data-act="rmonth" data-id="1" aria-label="الشهر التالي">' + ic('next') + '</button></div><button class="btn pri" type="button" data-act="dlReport">' + ic('down') + 'تنزيل التقرير</button><button class="btn" type="button" data-act="copyReport">' + ic('copy') + 'نسخ كنص</button></div>' +
       reportHtml(monthData(D, mk)) +
       '<section class="card"><h2>تصدير الجداول <small>CSV يفتح في Excel</small></h2><div class="sheet">' +
-      [['herd', 'سجل الحلال', 'herd'], ['stock', 'المخزون الحالي', 'box'], ['moves', 'حركات المخزون', 'out'], ['money', 'القيود المالية', 'coins'], ['health', 'السجل الصحي', 'health'], ['needs', 'الاحتياج الشهري', 'wheat']].map(([k, t, i]) => '<button type="button" data-act="csv" data-id="' + k + '">' + ic(i) + t + '</button>').join('') + '</div></section>' +
+      [['herd', 'سجل الحلال', 'herd'], ['stock', 'المخزون الحالي', 'box'], ['moves', 'حركات المخزون', 'out'], ['money', 'القيود المالية', 'coins'], ['health', 'السجل الصحي', 'health'], ['mating', 'سجل التلقيح', 'heart'], ['needs', 'الاحتياج الشهري', 'wheat']].map(([k, t, i]) => '<button type="button" data-act="csv" data-id="' + k + '">' + ic(i) + t + '</button>').join('') + '</div></section>' +
       '<section class="card"><h2>النسخ الاحتياطي</h2><p class="note" style="margin-bottom:12px">ملف JSON يحتوي كل بيانات العزبة. احتفظ به دورياً، ويمكن استيراده لاحقاً.</p><div class="acts"><button class="btn" type="button" data-act="backup">' + ic('down') + 'تنزيل نسخة احتياطية</button><label class="btn">' + ic('in') + 'استيراد نسخة<input type="file" id="importFile" accept=".json,application/json" hidden></label></div></section>';
   };
 
@@ -884,6 +905,50 @@
     toast.tm = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 3200);
   }
   const opts = (arr) => arr.map((x) => (Array.isArray(x) ? x : [x, x]));
+  const optHtml = (arr) => arr.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+
+  // ----- الفحل: من حلال العزبة أو من خارجها بالاسم -----
+  const EXT = '__ext';
+  const stTxt = (a) => (a.status === 'active' ? '' : ' (' + ((C.STATUS.find((s) => s.id === a.status) || {}).name || a.status) + ')');
+  const sireOpts = (sp, skip) => [['', '—']].concat(
+    S.animals.filter((x) => x.sp === sp && x.sex === 'm' && x.id !== skip && !(C.catById(x.cat) || {}).young)
+      .sort((x, y) => (x.status !== 'active') - (y.status !== 'active') || String(x.tag).localeCompare(String(y.tag), 'ar', { numeric: true }))
+      .map((x) => [x.id, aText(x) + stTxt(x)]),
+    [[EXT, 'فحل من خارج العزبة']]);
+  const sireTxt = (D, id, name) => (id && D.amap[id] ? aText(D.amap[id]) : name ? name + ' (من خارج العزبة)' : '');
+  function sireFields(key, label, sp, id, name, o) {
+    o = o || {};
+    const v = id || (name ? EXT : '');
+    return fld({ id: key, label, type: 'select', value: v, opts: sireOpts(sp, o.skip) }) +
+      fld({ id: key + 'Name', label: o.nameLabel || 'اسم الفحل', value: name || '', hide: v !== EXT, ph: 'مثال: فحل عزبة الجيران' });
+  }
+  function bindSire(f, key, skip) {
+    const sel = f.elements[key];
+    const upd = () => { $('[data-f=' + key + 'Name]', f).hidden = sel.value !== EXT; };
+    sel.addEventListener('change', upd);
+    return {
+      refill: (sp) => { const was = sel.value; sel.innerHTML = optHtml(sireOpts(sp, skip)); sel.value = was === EXT ? EXT : ''; upd(); },
+      set: (id, name) => { sel.value = id || (name ? EXT : ''); f.elements[key + 'Name'].value = name || ''; upd(); },
+    };
+  }
+  const sireVal = (v, key) => (v[key] === EXT ? { id: '', name: (v[key + 'Name'] || '').trim() } : { id: v[key] || '', name: '' });
+
+  // يبقي سجل التلقيح متوافقاً مع بيانات التلقيح في بطاقة الأنثى: التصحيح يعدّل السجل، والتلقيح الجديد يُضاف
+  async function syncMating(prev, next) {
+    const p = prev || {};
+    if ((p.matedOn || '') === (next.matedOn || '') && (p.mateSire || '') === (next.mateSire || '') && (p.mateSireName || '') === (next.mateSireName || '')) return;
+    const cur = p.matedOn ? S.events.filter((e) => e.kind === 'mating' && e.date === p.matedOn && (e.animals || []).includes(p.id)).sort((x, y) => (y.ts || 0) - (x.ts || 0))[0] : null;
+    const inCycle = ['ملقحة', 'عشار'].includes(p.repro);
+    const detach = async (e) => { const rest = e.animals.filter((x) => x !== p.id); if (rest.length) await put('events', Object.assign({}, e, { animals: rest })); else await del('events', e.id); };
+    const fresh = () => put('events', { id: uid('ev'), kind: 'mating', title: 'تلقيح', date: next.matedOn, animals: [next.id], sire: next.mateSire || '', sireName: next.mateSireName || '', cost: 0, note: '', ts: Date.now() });
+    if (!next.matedOn) { if (cur && inCycle) await detach(cur); return; }
+    if (cur && (inCycle || p.matedOn === next.matedOn)) {
+      if (cur.animals.length === 1) await put('events', Object.assign({}, cur, { date: next.matedOn, sire: next.mateSire || '', sireName: next.mateSireName || '' }));
+      else { await detach(cur); await fresh(); }
+      return;
+    }
+    await fresh();
+  }
 
   // ----- حيوان -----
   function animalForm(a) {
@@ -892,8 +957,8 @@
     const sps = spOn(D);
     a = a || { sp: UI.herd.sp || (sps[0] || C.SPECIES[0]).id, status: 'active', health: 'سليم', origin: 'مولود', repro: '' };
     if (isNew) { a.cat = C.CATS.find((c) => c.sp === a.sp && c.breeder).id; a.tag = nextTag(a.sp); a.pen = (S.pens.find((p) => D.live.some((x) => x.pen === p.id && x.sp === a.sp)) || S.pens[0] || {}).id || ''; a.born = ''; }
+    const isF = (a.sex || (C.catById(a.cat) || {}).sex || 'f') === 'f';
     const females = (sp) => [['', '—']].concat(S.animals.filter((x) => x.sp === sp && x.sex === 'f' && (C.catById(x.cat) || {}).breeder).map((x) => [x.id, aText(x)]));
-    const males = (sp) => [['', '—']].concat(S.animals.filter((x) => x.sp === sp && x.sex === 'm' && !(C.catById(x.cat) || {}).young).map((x) => [x.id, aText(x)]));
     const body = '<div class="fgrid">' +
       fld({ id: 'sp', label: 'النوع', type: 'select', value: a.sp, opts: C.SPECIES.filter((s) => s.id === a.sp || sps.includes(s)).map((s) => [s.id, s.name]), req: true }) +
       fld({ id: 'cat', label: 'الفئة', type: 'select', value: a.cat, opts: C.CATS.filter((c) => c.sp === a.sp).map((c) => [c.id, c.name]), req: true }) +
@@ -905,47 +970,67 @@
       fld({ id: 'weight', label: 'الوزن (كجم)', type: 'number', value: a.weight || '', min: 0 }) +
       fld({ id: 'pen', label: 'الحظيرة', type: 'select', value: a.pen || '', opts: [['', '—']].concat(S.pens.map((p) => [p.id, p.name])) }) +
       fld({ id: 'health', label: 'الحالة الصحية', type: 'select', value: a.health || 'سليم', opts: opts(C.HEALTH) }) +
-      fld({ id: 'repro', label: 'الحالة التناسلية', type: 'select', value: a.repro || '', opts: [['', '—'], ['ملقحة', 'ملقحة'], ['عشار', 'عشار (حامل)'], ['مرضع', 'مرضع'], ['حايل', 'حايل (غير حامل)']] }) +
-      fld({ id: 'matedOn', label: 'تاريخ التلقيح', type: 'date', value: a.matedOn || '', hide: !['عشار', 'ملقحة'].includes(a.repro) }) +
       fld({ id: 'dam', label: 'الأم', type: 'select', value: a.dam || '', opts: females(a.sp) }) +
-      fld({ id: 'sire', label: 'الأب (الفحل)', type: 'select', value: a.sire || '', opts: males(a.sp) }) +
+      sireFields('sire', 'الأب (الفحل)', a.sp, a.sire, a.sireName, { skip: a.id, nameLabel: 'اسم الأب' }) +
       fld({ id: 'origin', label: 'المصدر', type: 'select', value: a.origin || 'مولود', opts: [['مولود', 'مولود في العزبة'], ['شراء', 'شراء']] }) +
       fld({ id: 'buyPrice', label: 'سعر الشراء', type: 'number', value: a.buyPrice || '', min: 0, hide: a.origin !== 'شراء' }) +
       fld({ id: 'buyDate', label: 'تاريخ الشراء', type: 'date', value: a.buyDate || (isNew ? C.today() : ''), hide: a.origin !== 'شراء' }) +
       fld({ id: 'note', label: 'ملاحظات (لون، علامات، طبع)', type: 'textarea', value: a.note || '', full: true }) +
-      '</div><datalist id="breedList">' + C.BREEDS[a.sp].map((b) => '<option value="' + esc(b) + '">').join('') + '</datalist>' +
-      (isNew ? '<label class="cb"><input type="checkbox" name="addMoney" checked> تسجيل سعر الشراء كمصروف في المالية</label>' : '');
+      '</div>' +
+      '<div class="form-sec" data-sec="mate"' + (isF ? '' : ' hidden') + '><p class="sub">بيانات التلقيح</p><p class="note">آخر تلقيح لهذه الأنثى والفحل الذي لقّحها. يُحسب منه موعد الولادة، ويُضاف إلى سجلها وسجل التلقيح.</p><div class="fgrid">' +
+      fld({ id: 'matedOn', label: 'تاريخ التلقيح', type: 'date', value: a.matedOn || '' }) +
+      sireFields('mateSire', 'الفحل الملقح', a.sp, a.mateSire, a.mateSireName) +
+      fld({ id: 'repro', label: 'الحالة التناسلية', type: 'select', value: a.repro || '', opts: [['', '—'], ['ملقحة', 'ملقحة'], ['عشار', 'عشار (حامل)'], ['مرضع', 'مرضع'], ['حايل', 'حايل (غير حامل)']] }) +
+      '</div><p class="note" data-due></p></div>' +
+      '<datalist id="breedList">' + C.BREEDS[a.sp].map((b) => '<option value="' + esc(b) + '">').join('') + '</datalist>' +
+      (isNew ? '<label class="cb" data-f="addMoney"' + (a.origin !== 'شراء' ? ' hidden' : '') + '><input type="checkbox" name="addMoney" checked> تسجيل سعر الشراء كمصروف في المالية</label>' : '');
     dialog({
       title: isNew ? 'إضافة حيوان' : 'تعديل ' + aText(a), body, wide: true,
       onMount: (f) => {
         const sp = f.elements.sp, cat = f.elements.cat;
+        const father = bindSire(f, 'sire', a.id), mate = bindSire(f, 'mateSire');
+        const sexUpd = () => { $('[data-sec=mate]', f).hidden = f.elements.sex.value !== 'f'; };
+        const dueUpd = () => { const d = f.elements.matedOn.value; $('[data-due]', f).textContent = d ? 'الولادة المتوقعة إذا ثبت الحمل: ' + ddyT(C.addDays(d, num(D.c.gest[sp.value]) || C.spById(sp.value).gest)) : ''; };
         const sync = () => {
           const s = sp.value;
           if (!C.CATS.some((c) => c.id === cat.value && c.sp === s)) {
             cat.innerHTML = C.CATS.filter((c) => c.sp === s).map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
             f.elements.dam.innerHTML = females(s).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
-            f.elements.sire.innerHTML = males(s).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+            father.refill(s); mate.refill(s);
             $('#breedList', f).innerHTML = C.BREEDS[s].map((b) => '<option value="' + esc(b) + '">').join('');
             f.elements.breed.value = C.BREEDS[s][0];
-            if (isNew) f.elements.tag.value = nextTag(s);
+            if (isNew) { f.elements.tag.value = nextTag(s); const pn = S.pens.find((p) => D.live.some((x) => x.pen === p.id && x.sp === s)); if (pn) f.elements.pen.value = pn.id; }
           }
           const c = C.catById(cat.value);
           if (c && c.sex) f.elements.sex.value = c.sex;
+          sexUpd(); dueUpd();
         };
         sp.addEventListener('change', sync);
         cat.addEventListener('change', sync);
-        f.elements.repro.addEventListener('change', () => { $('[data-f=matedOn]', f).hidden = !['عشار', 'ملقحة'].includes(f.elements.repro.value); });
-        f.elements.origin.addEventListener('change', () => { const b = f.elements.origin.value === 'شراء'; $('[data-f=buyPrice]', f).hidden = !b; $('[data-f=buyDate]', f).hidden = !b; });
+        f.elements.sex.addEventListener('change', sexUpd);
+        f.elements.matedOn.addEventListener('change', () => { if (f.elements.matedOn.value && ['', 'حايل'].includes(f.elements.repro.value)) f.elements.repro.value = 'ملقحة'; dueUpd(); });
+        dueUpd();
+        f.elements.origin.addEventListener('change', () => { const b = f.elements.origin.value === 'شراء'; $('[data-f=buyPrice]', f).hidden = !b; $('[data-f=buyDate]', f).hidden = !b; if (isNew) $('[data-f=addMoney]', f).hidden = !b; });
       },
       onSubmit: async (f, v) => {
         const tag = v.tag.trim();
         if (S.animals.some((x) => x.tag === tag && x.id !== a.id)) { toast('رقم الوسم مستخدم لحيوان آخر'); return false; }
+        const fem = v.sex === 'f';
+        const father = sireVal(v, 'sire');
+        const mate = fem ? sireVal(v, 'mateSire') : { id: '', name: '' };
+        const matedOn = fem ? v.matedOn : '';
+        if (v.sire === EXT && !father.name) { toast('اكتب اسم الأب'); return false; }
+        if (fem && v.mateSire === EXT && !mate.name) { toast('اكتب اسم الفحل الملقح'); return false; }
+        if ((mate.id || mate.name) && !matedOn) { toast('أدخل تاريخ التلقيح'); return false; }
+        if (matedOn && matedOn > C.today()) { toast('تاريخ التلقيح لا يكون بعد اليوم'); return false; }
+        if (matedOn && v.born && matedOn < v.born) { toast('تاريخ التلقيح قبل تاريخ الميلاد'); return false; }
         const o = Object.assign({}, a, {
           id: a.id || uid('a'), sp: v.sp, cat: v.cat, sex: v.sex, tag, name: v.name.trim(), breed: v.breed.trim(), born: v.born, weight: num(v.weight),
-          pen: v.pen, health: v.health, repro: v.repro, matedOn: ['عشار', 'ملقحة'].includes(v.repro) ? v.matedOn : '', dam: v.dam, sire: v.sire,
+          pen: v.pen, health: v.health, repro: fem ? v.repro : '', matedOn, mateSire: mate.id, mateSireName: mate.name, dam: v.dam, sire: father.id, sireName: father.name,
           origin: v.origin, buyPrice: v.origin === 'شراء' ? num(v.buyPrice) : 0, buyDate: v.origin === 'شراء' ? v.buyDate : '', note: v.note.trim(), ts: a.ts || Date.now(),
         });
         await put('animals', o);
+        await syncMating(isNew ? null : a, o);
         if (isNew && v.addMoney && o.origin === 'شراء' && o.buyPrice > 0) await put('money', { id: uid('mn'), kind: 'exp', cat: 'شراء حلال', amount: o.buyPrice, date: o.buyDate || C.today(), note: 'شراء ' + catName(o.cat) + ' ' + o.tag, animal: o.id, ts: Date.now() });
         toast(isNew ? 'أضيف ' + aText(o) : 'حُفظت التعديلات');
       },
@@ -965,19 +1050,29 @@
     const evs = S.events.filter((e) => (e.animals || []).includes(a.id) || (e.babies || []).includes(a.id)).sort((x, y) => (x.date < y.date ? 1 : -1));
     const preg = a.repro === 'عشار' && a.matedOn ? C.addDays(a.matedOn, D.c.gest[a.sp]) : '';
     const live = a.status === 'active';
+    const facts = (rows) => '<div class="facts">' + rows.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>';
+    const matings = S.events.filter((e) => e.kind === 'mating' && (e.animals || []).includes(a.id)).length;
+    const mateBox = a.sex === 'f' ? '<div><p class="sub">بيانات التلقيح</p>' + facts([
+      ['الحالة التناسلية', a.repro || '—'],
+      ['تاريخ التلقيح', a.matedOn ? ddyT(a.matedOn) + ' · ' + rel(C.diffDays(D.t, a.matedOn)) : '—'],
+      ['الفحل الملقح', sireTxt(D, a.mateSire, a.mateSireName) || '—'],
+      ['الولادة المتوقعة', preg ? ddyT(preg) + ' · ' + rel(C.diffDays(D.t, preg)) : '—'],
+      ['آخر ولادة', a.lastBirth ? ddyT(a.lastBirth) : '—'],
+      ['مرات التلقيح المسجلة', nf(matings)]]) + '</div>' : '';
+    const servedBy = a.sex === 'm' ? S.animals.filter((x) => x.mateSire === a.id && x.matedOn).sort((x, y) => (x.matedOn < y.matedOn ? 1 : -1)) : [];
+    const servedBox = servedBy.length ? '<div><p class="sub">الإناث الملقحة منه (' + nf(servedBy.length) + ')</p><div class="chips">' + servedBy.map((x) => '<button class="chip line" type="button" data-act="animal" data-id="' + esc(x.id) + '">' + esc(aText(x)) + ' · ' + esc(ddyT(x.matedOn)) + (x.repro ? ' · ' + esc(x.repro) : '') + '</button>').join('') + '</div></div>' : '';
     const body = '<div class="ahead">' + glyph(a.sp, 'big') + '<div><h3>' + aLabel(a) + '</h3><p class="mute">' + esc(spName(a.sp)) + ' · ' + esc(catName(a.cat)) + ' · ' + (a.sex === 'm' ? 'ذكر' : 'أنثى') + ' · ' + esc(a.breed || '') + '</p><div class="chips" style="margin-top:6px">' + chipsFor(a) + '</div></div></div>' +
       '<div class="facts">' +
       [['العمر', ageTxt(a.born) + (a.born ? ' · ' + ddyT(a.born) : '')], ['الوزن', a.weight ? kgT(a.weight) : '—'], ['الحظيرة', penName(D, a.pen)], ['المصدر', a.origin === 'شراء' ? 'شراء ' + (a.buyPrice ? monT(a.buyPrice) : '') : 'مولود في العزبة'],
-        ['الأم', a.dam && D.amap[a.dam] ? aText(D.amap[a.dam]) : '—'], ['الأب', a.sire && D.amap[a.sire] ? aText(D.amap[a.sire]) : '—'],
+        ['الأم', a.dam && D.amap[a.dam] ? aText(D.amap[a.dam]) : '—'], ['الأب', sireTxt(D, a.sire, a.sireName) || '—'],
         ['علفه اليومي', kgT(dayKg) + ' · ' + monT(dayCost, 2)], ['علف شهري', kgT(dayKg * 30) + ' · ' + monT(dayCost * 30)],
         ['تكلفة علف تقديرية', monT(dayCost * daysIn) + ' خلال ' + daysW(daysIn)], ['القيمة السوقية', monT(num(D.c.market[a.cat]))]]
-        .concat(preg ? [['الولادة المتوقعة', ddyT(preg) + ' · ' + rel(C.diffDays(D.t, preg))]] : [])
         .concat(a.status !== 'active' ? [[(C.STATUS.find((s) => s.id === a.status) || {}).name || '', ddyT(a.statusDate) + (a.salePrice ? ' · ' + monT(a.salePrice) : '')]] : [])
         .map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>' +
-      (a.note ? '<p class="banner info">' + esc(a.note) + '</p>' : '') +
+      (a.note ? '<p class="banner info">' + esc(a.note) + '</p>' : '') + mateBox + servedBox +
       (Object.keys(r).length ? '<div><p class="sub">مقادير العلف (كجم يومياً)</p><p>' + Object.keys(r).filter((k) => num(r[k]) > 0).map((k) => esc((D.itemMap[k] || {}).name || k) + ' ' + nf(num(r[k]) * mult, 2)).join(' · ') + '</p></div>' : '') +
       (kids.length ? '<div><p class="sub">النسل (' + kids.length + ')</p><div class="chips">' + kids.map((k) => '<button class="chip line" type="button" data-act="animal" data-id="' + esc(k.id) + '">' + esc(aText(k)) + ' · ' + esc(catName(k.cat)) + '</button>').join('') + '</div></div>' : '') +
-      '<div><p class="sub">السجل</p>' + (evs.length ? '<ul class="tl">' + evs.slice(0, 20).map((e) => '<li><time>' + dd(e.date) + '</time><div><b>' + esc(evName(e.kind)) + '</b> · ' + esc(e.title) + (e.weight ? ' ' + kg(e.weight) : '') + (e.result ? ' · ' + esc(e.result) : '') + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</div></li>').join('') + '</ul>' : '<p class="note">لا سجلات بعد.</p>') + '</div>';
+      '<div><p class="sub">السجل</p>' + (evs.length ? '<ul class="tl">' + evs.slice(0, 20).map((e) => '<li><time>' + dd(e.date) + '</time><div><b>' + esc(evName(e.kind)) + '</b> · ' + esc(e.title) + (e.weight ? ' ' + kg(e.weight) : '') + (e.result ? ' · ' + esc(e.result) : '') + (e.kind === 'mating' && (e.sire || e.sireName) ? ' · الفحل ' + esc(sireTxt(D, e.sire, e.sireName)) : '') + (e.note ? '<small>' + esc(e.note) + '</small>' : '') + '</div></li>').join('') + '</ul>' : '<p class="note">لا سجلات بعد.</p>') + '</div>';
     const foot = '<button type="button" class="btn pri" data-act="editAnimal" data-id="' + esc(a.id) + '">' + ic('edit') + 'تعديل</button>' +
       (live ? '<button type="button" class="btn" data-act="weigh" data-id="' + esc(a.id) + '">' + ic('scale') + 'وزن</button><button type="button" class="btn" data-act="eventFor" data-id="' + esc(a.id) + '">' + ic('health') + 'علاج / تحصين</button>' +
         (a.sex === 'f' && (C.catById(a.cat) || {}).breeder ? '<button type="button" class="btn" data-act="birth" data-id="' + esc(a.id) + '">' + ic('heart') + 'ولادة</button>' : '') +
@@ -1256,21 +1351,24 @@
     const fem = (sp) => D.live.filter((a) => a.sp === sp && a.sex === 'f' && (C.catById(a.cat) || {}).breeder && !['عشار', 'ملقحة'].includes(a.repro));
     const sps = spOn(D);
     const sp0 = (sps.find((s) => fem(s.id).length) || sps[0] || C.SPECIES[0]).id;
-    const mal = (sp) => D.live.filter((a) => a.sp === sp && a.sex === 'm' && !(C.catById(a.cat) || {}).young);
     const chk = (sp) => { const l = fem(sp); return l.length ? l.map((a) => '<label><input type="checkbox" name="f_' + esc(a.id) + '"> ' + aLabel(a) + '</label>').join('') : '<p class="note">لا توجد إناث متاحة للتلقيح.</p>'; };
     dialog({
       title: 'تسجيل تلقيح', wide: true,
-      body: '<div class="fgrid">' + fld({ id: 'sp', label: 'النوع', type: 'select', value: sp0, opts: sps.map((s) => [s.id, s.name]) }) + fld({ id: 'sire', label: 'الفحل', type: 'select', value: '', opts: [['', '—']].concat(mal(sp0).map((a) => [a.id, aText(a)])) }) + fld({ id: 'date', label: 'تاريخ التلقيح', type: 'date', value: C.today(), req: true }) + '</div>' +
+      body: '<div class="fgrid">' + fld({ id: 'sp', label: 'النوع', type: 'select', value: sp0, opts: sps.map((s) => [s.id, s.name]) }) + fld({ id: 'date', label: 'تاريخ التلقيح', type: 'date', value: C.today(), req: true }) + sireFields('sire', 'الفحل الملقح', sp0, '', '') + '</div>' +
         '<div class="ch" style="margin:0"><p class="sub">الإناث</p><button type="button" class="lnk" data-all>تحديد الكل</button></div><div class="chk" data-list>' + chk(sp0) + '</div>',
       onMount: (f) => {
-        f.elements.sp.addEventListener('change', () => { const s = f.elements.sp.value; $('[data-list]', f).innerHTML = chk(s); f.elements.sire.innerHTML = [['', '—']].concat(mal(s).map((a) => [a.id, aText(a)])).map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join(''); });
+        const pick = bindSire(f, 'sire');
+        f.elements.sp.addEventListener('change', () => { const s = f.elements.sp.value; $('[data-list]', f).innerHTML = chk(s); pick.refill(s); });
         $('[data-all]', f).addEventListener('click', () => { const boxes = $$('[data-list] input', f); const all = boxes.every((b) => b.checked); boxes.forEach((b) => { b.checked = !all; }); });
       },
       onSubmit: async (f, v) => {
         const ids = Object.keys(v).filter((k) => k.startsWith('f_')).map((k) => k.slice(2));
         if (!ids.length) { toast('اختر أنثى واحدة على الأقل'); return false; }
-        for (const id of ids) await put('animals', Object.assign({}, D.amap[id], { repro: 'ملقحة', matedOn: v.date, sire: v.sire || D.amap[id].sire || '' }));
-        await put('events', { id: uid('ev'), kind: 'mating', title: 'تلقيح', date: v.date, animals: ids, sire: v.sire, cost: 0, note: '', ts: Date.now() });
+        const s = sireVal(v, 'sire');
+        if (v.sire === EXT && !s.name) { toast('اكتب اسم الفحل الملقح'); return false; }
+        if (v.date > C.today()) { toast('تاريخ التلقيح لا يكون بعد اليوم'); return false; }
+        for (const id of ids) await put('animals', Object.assign({}, D.amap[id], { repro: 'ملقحة', matedOn: v.date, mateSire: s.id, mateSireName: s.name }));
+        await put('events', { id: uid('ev'), kind: 'mating', title: 'تلقيح', date: v.date, animals: ids, sire: s.id, sireName: s.name, cost: 0, note: '', ts: Date.now() });
         toast('سُجّل تلقيح ' + nf(ids.length) + ' رأس');
       },
     });
@@ -1289,7 +1387,10 @@
         const a = D.amap[v.animal];
         if (!a) return false;
         if (v.result === 'عشار' && !v.matedOn) { toast('أدخل تاريخ التلقيح لحساب موعد الولادة'); return false; }
-        await put('animals', Object.assign({}, a, { repro: v.result, matedOn: v.result === 'عشار' ? v.matedOn : '' }));
+        if (v.matedOn && v.matedOn > v.date) { toast('تاريخ التلقيح بعد تاريخ الفحص'); return false; }
+        const nx = Object.assign({}, a, { repro: v.result, matedOn: v.matedOn || a.matedOn || '' });
+        await put('animals', nx);
+        await syncMating(a, nx);
         await put('events', { id: uid('ev'), kind: 'preg', title: 'فحص حمل', date: v.date, animals: [a.id], result: v.result, cost: 0, note: v.note, ts: Date.now() });
         toast(aText(a) + ': ' + v.result + (v.result === 'عشار' ? '، الولادة المتوقعة ' + ddyT(C.addDays(v.matedOn, D.c.gest[a.sp])) : ''));
       },
@@ -1302,29 +1403,41 @@
     const m0 = D.amap[id] && moms.includes(D.amap[id]) ? D.amap[id] : moms[0];
     const babyRow = (i, sp, tag) => '<div class="fgrid" data-baby="' + i + '"><p class="sub full" style="grid-column:1/-1">المولود ' + (i + 1) + '</p>' + fld({ id: 'b' + i + '_tag', label: 'رقم الوسم', value: tag, req: true }) + fld({ id: 'b' + i + '_sex', label: 'الجنس', type: 'select', value: 'f', opts: [['f', 'أنثى'], ['m', 'ذكر']] }) + fld({ id: 'b' + i + '_w', label: 'الوزن (كجم)', type: 'number', value: '', min: 0 }) + fld({ id: 'b' + i + '_name', label: 'الاسم', value: '' }) + '</div>';
     const tagN = (sp, i) => { const t = nextTag(sp); const m = t.match(/^(.*-)(\d+)$/); return m ? m[1] + (+m[2] + i) : t; };
+    // الفحل الملقح للأم إذا كان تلقيحها في حدود مدة الحمل قبل الولادة
+    const mateOf = (m, date) => { if (!m.matedOn || !(m.mateSire || m.mateSireName)) return null; const d = C.diffDays(m.matedOn, date || C.today()); const g = num(D.c.gest[m.sp]) || C.spById(m.sp).gest; return d >= g * 0.8 && d <= g * 1.2 ? { id: m.mateSire || '', name: m.mateSireName || '', on: m.matedOn } : null; };
     dialog({
       title: 'تسجيل ولادة', wide: true,
       body: '<div class="fgrid">' + fld({ id: 'mom', label: 'الأم', type: 'select', value: m0.id, opts: moms.map((a) => [a.id, aText(a) + ' · ' + catName(a.cat) + (a.repro === 'عشار' ? ' · عشار' : '')]), full: true }) +
         fld({ id: 'date', label: 'تاريخ الولادة', type: 'date', value: C.today(), req: true }) + fld({ id: 'count', label: 'عدد المواليد', type: 'select', value: '1', opts: [['1', 'واحد'], ['2', 'توأم'], ['3', 'ثلاثة']] }) +
-        fld({ id: 'pen', label: 'حظيرة المواليد', type: 'select', value: (S.pens.find((p) => /مواليد/.test(p.name)) || {}).id || m0.pen, opts: S.pens.map((p) => [p.id, p.name]) }) + '</div><div data-babies>' + babyRow(0, m0.sp, tagN(m0.sp, 0)) + '</div>',
+        fld({ id: 'pen', label: 'حظيرة المواليد', type: 'select', value: (S.pens.find((p) => /مواليد/.test(p.name)) || {}).id || m0.pen, opts: S.pens.map((p) => [p.id, p.name]) }) +
+        sireFields('sire', 'الأب (الفحل)', m0.sp, (mateOf(m0, C.today()) || {}).id, (mateOf(m0, C.today()) || {}).name, { nameLabel: 'اسم الأب' }) + '</div><p class="note" data-from></p><div data-babies>' + babyRow(0, m0.sp, tagN(m0.sp, 0)) + '</div>',
       ok: 'تسجيل الولادة',
       onMount: (f) => {
         const redo = () => { const m = D.amap[f.elements.mom.value]; const n = +f.elements.count.value; $('[data-babies]', f).innerHTML = Array.from({ length: n }, (_, i) => babyRow(i, m.sp, tagN(m.sp, i))).join(''); };
-        f.elements.mom.addEventListener('change', redo); f.elements.count.addEventListener('change', redo);
+        const pick = bindSire(f, 'sire');
+        let touched = false;
+        const fromMate = () => { const m = D.amap[f.elements.mom.value]; const t = mateOf(m, f.elements.date.value); if (!touched) pick.set(t ? t.id : '', t ? t.name : ''); $('[data-from]', f).textContent = t ? 'الأب من تلقيح الأم بتاريخ ' + ddyT(t.on) + '.' : ''; };
+        f.elements.sire.addEventListener('change', () => { touched = true; });
+        f.elements.mom.addEventListener('change', () => { const m = D.amap[f.elements.mom.value]; touched = false; pick.refill(m.sp); redo(); fromMate(); });
+        f.elements.count.addEventListener('change', redo);
+        f.elements.date.addEventListener('change', fromMate);
+        fromMate();
       },
       onSubmit: async (f, v) => {
         const m = D.amap[v.mom];
         const sp = C.spById(m.sp);
         const n = +v.count;
+        const father = sireVal(v, 'sire');
+        if (v.sire === EXT && !father.name) { toast('اكتب اسم الأب'); return false; }
         const ids = [];
         for (let i = 0; i < n; i++) {
           const tag = (v['b' + i + '_tag'] || '').trim();
           if (S.animals.some((x) => x.tag === tag)) { toast('رقم الوسم ' + tag + ' مستخدم'); return false; }
-          const o = { id: uid('a'), sp: m.sp, cat: sp.young, sex: v['b' + i + '_sex'], tag, name: (v['b' + i + '_name'] || '').trim(), breed: m.breed, born: v.date, weight: num(v['b' + i + '_w']), pen: v.pen, health: 'سليم', repro: '', dam: m.id, sire: m.sire || '', origin: 'مولود', status: 'active', note: '', ts: Date.now() + i };
+          const o = { id: uid('a'), sp: m.sp, cat: sp.young, sex: v['b' + i + '_sex'], tag, name: (v['b' + i + '_name'] || '').trim(), breed: m.breed, born: v.date, weight: num(v['b' + i + '_w']), pen: v.pen, health: 'سليم', repro: '', dam: m.id, sire: father.id, sireName: father.name, origin: 'مولود', status: 'active', note: '', ts: Date.now() + i };
           ids.push(o.id);
           await put('animals', o);
         }
-        await put('animals', Object.assign({}, m, { repro: 'مرضع', matedOn: '', lastBirth: v.date }));
+        await put('animals', Object.assign({}, m, { repro: 'مرضع', lastBirth: v.date }));
         await put('events', { id: uid('ev'), kind: 'birth', title: 'ولادة', date: v.date, animals: [m.id], babies: ids, cost: 0, note: n > 1 ? 'توأم' : '', ts: Date.now() });
         toast('مبروك! سُجّل ' + (n > 1 ? nf(n) + ' مواليد' : 'المولود') + ' للأم ' + aText(m));
       },
@@ -1449,8 +1562,12 @@
     const D = derive();
     let rows = [];
     if (kind === 'herd') {
-      rows.push(['الوسم', 'الاسم', 'النوع', 'الفئة', 'الجنس', 'السلالة', 'تاريخ الميلاد', 'العمر', 'الوزن كجم', 'الحظيرة', 'الحالة', 'الصحة', 'التناسل', 'تاريخ التلقيح', 'الأم', 'الأب', 'المصدر', 'سعر الشراء', 'ملاحظات']);
-      S.animals.forEach((a) => rows.push([a.tag, a.name, spName(a.sp), catName(a.cat), a.sex === 'm' ? 'ذكر' : 'أنثى', a.breed, a.born, ageTxt(a.born), a.weight, penName(D, a.pen), (C.STATUS.find((s) => s.id === a.status) || {}).name, a.health, a.repro, a.matedOn, aText(D.amap[a.dam]), aText(D.amap[a.sire]), a.origin, a.buyPrice || '', a.note]));
+      rows.push(['الوسم', 'الاسم', 'النوع', 'الفئة', 'الجنس', 'السلالة', 'تاريخ الميلاد', 'العمر', 'الوزن كجم', 'الحظيرة', 'الحالة', 'الصحة', 'التناسل', 'تاريخ التلقيح', 'الفحل الملقح', 'الأم', 'الأب', 'المصدر', 'سعر الشراء', 'ملاحظات']);
+      S.animals.forEach((a) => rows.push([a.tag, a.name, spName(a.sp), catName(a.cat), a.sex === 'm' ? 'ذكر' : 'أنثى', a.breed, a.born, ageTxt(a.born), a.weight, penName(D, a.pen), (C.STATUS.find((s) => s.id === a.status) || {}).name, a.health, a.repro, a.matedOn, sireTxt(D, a.mateSire, a.mateSireName), aText(D.amap[a.dam]), sireTxt(D, a.sire, a.sireName), a.origin, a.buyPrice || '', a.note]));
+    } else if (kind === 'mating') {
+      rows.push(['الوسم', 'الاسم', 'النوع', 'الفئة', 'السلالة', 'الحالة التناسلية', 'تاريخ التلقيح', 'الفحل الملقح', 'الولادة المتوقعة', 'آخر ولادة', 'مرات التلقيح المسجلة']);
+      D.live.filter((a) => a.sex === 'f').sort((x, y) => C.SPECIES.findIndex((s) => s.id === x.sp) - C.SPECIES.findIndex((s) => s.id === y.sp) || String(x.tag).localeCompare(String(y.tag), 'ar', { numeric: true }))
+        .forEach((a) => rows.push([a.tag, a.name, spName(a.sp), catName(a.cat), a.breed, a.repro, a.matedOn, sireTxt(D, a.mateSire, a.mateSireName), a.repro === 'عشار' && a.matedOn ? C.addDays(a.matedOn, num(D.c.gest[a.sp]) || C.spById(a.sp).gest) : '', a.lastBirth, S.events.filter((e) => e.kind === 'mating' && (e.animals || []).includes(a.id)).length]));
     } else if (kind === 'stock') {
       rows.push(['الصنف', 'التصنيف', 'الوحدة', 'وزن الوحدة كجم', 'سعر الوحدة', 'المتوفر', 'المتوفر بالوحدات', 'القيمة', 'الاستهلاك اليومي كجم', 'يكفي (يوم)', 'المورد']);
       D.items.forEach((it) => { const q = D.stock[it.id] || 0; const n = D.need.byItem[it.id] || 0; rows.push([it.name, (C.ITEM_CATS.find((c) => c.id === it.cat) || {}).name, it.unit, it.unitKg || '', it.price, Math.round(q * 10) / 10, Math.round(unitsOf(it, q) * 10) / 10, Math.round(Math.max(0, q) * C.unitCost(it)), Math.round(n * 10) / 10, n ? Math.floor(D.daysLeft(it.id)) : '', it.supplier]); });
@@ -1462,7 +1579,7 @@
       moneyEntries().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((e) => rows.push([e.date, e.kind === 'inc' ? 'إيراد' : 'مصروف', e.cat, e.amount, e.note, e.src]));
     } else if (kind === 'health') {
       rows.push(['التاريخ', 'النوع', 'العنوان', 'عدد الرؤوس', 'الحلال', 'الموعد القادم', 'التكلفة', 'ملاحظة']);
-      S.events.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((e) => rows.push([e.date, evName(e.kind), e.title, (e.animals || []).length, groupTxt(D, e.animals || []), e.nextDue || '', e.cost || '', e.note || '']));
+      S.events.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((e) => rows.push([e.date, evName(e.kind), e.title, (e.animals || []).length, groupTxt(D, e.animals || []), e.nextDue || '', e.cost || '', [e.kind === 'mating' && (e.sire || e.sireName) ? 'الفحل ' + sireTxt(D, e.sire, e.sireName) : '', e.note || ''].filter(Boolean).join(' · ')]));
     } else if (kind === 'needs') {
       rows.push(['الصنف', 'يومياً كجم', 'شهرياً كجم', 'شهرياً بالوحدات', 'الوحدة', 'التكلفة الشهرية', 'المتوفر كجم', 'يكفي (يوم)']);
       D.items.filter((i) => D.need.byItem[i.id] > 0).forEach((it) => { const n = D.need.byItem[it.id]; rows.push([it.name, Math.round(n * 10) / 10, Math.round(n * 30), Math.ceil((n * 30) / it.unitKg), it.unit, Math.round(n * 30 * C.perKg(it)), Math.round(D.stock[it.id] || 0), Math.floor(D.daysLeft(it.id))]); });
