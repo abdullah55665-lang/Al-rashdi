@@ -347,7 +347,8 @@ button.mcol{border:0;background:none;font:inherit;color:inherit}
 .doc table{font-size:14px}
 .doc td,.doc th{padding:8px 12px}
 .doc tbody tr:last-child td{border-bottom:0}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:8px;margin-bottom:12px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv.n3{grid-template-columns:minmax(0,1fr)}}
 .kv div{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--panel)}
 .kv span{display:block;font-size:12.5px;color:var(--mute)}
 .kv b{font-size:17px;font-variant-numeric:tabular-nums}

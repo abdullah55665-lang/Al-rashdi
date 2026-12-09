@@ -749,7 +749,7 @@
     const issued = fDY.format(new Date());
     const meta = profileRows(R.c).concat([['الفترة', monthName(R.mk)], ['تاريخ الإصدار', issued]]);
     const sec = (no, title, body) => '<section><h3><span class="no">' + no + '</span>' + title + '</h3>' + body + '</section>';
-    const kv = (pairs) => '<div class="kv">' + pairs.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join('') + '</div>';
+    const kv = (pairs) => '<div class="kv n' + pairs.length + '">' + pairs.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join('') + '</div>';
     // الصفوف مصفوفات خلايا؛ الأولى عنوان الصف، والبقية تأخذ تسميتها من رأس العمود لعرض الجوال.
     const cell = (v, i) => (i === 0 ? '<td class="h">' + v + '</td>' : '<td' + (head0[i][1] ? ' class="n"' : '') + (v === '' ? '' : ' data-l="' + head0[i][0] + '"') + '>' + v + '</td>');
     let head0 = [];
@@ -789,7 +789,7 @@
       'h2{font-size:18px}h2 small{display:block;font-size:12.5px;font-weight:500;opacity:.8}' +
       '.doc-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));background:var(--panel);border-bottom:1px solid var(--line)}.doc-meta div{padding:10px 22px}.doc-meta span,.kv span{display:block;font-size:12px;color:var(--mute)}.doc-meta b{font-weight:600}' +
       'section{padding:16px 22px 18px;border-bottom:1px solid var(--line)}h3{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:15px}.no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--pribg);color:var(--pri);font-size:13px}' +
-      '.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-bottom:12px}.kv div{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--panel)}.kv b{font-size:17px}' +
+      '.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}@media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.kv.n3{grid-template-columns:minmax(0,1fr)}}.kv div{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--panel)}.kv b{font-size:17px}' +
       '.tw{border:1px solid var(--line);border-radius:6px;overflow:hidden}table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--panel);color:var(--mute);font-size:12.5px;font-weight:600;text-align:start;padding:8px 12px;border-bottom:1px solid var(--line)}td{padding:8px 12px;border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}tfoot td{background:var(--panel);font-weight:700;border-top:1px solid var(--line)}.n{text-align:end;white-space:nowrap}td.h{font-weight:600}' +
       '.nw{white-space:nowrap}.note{font-size:13px;color:var(--mute)}.chip{display:inline-block;padding:0 8px;border-radius:4px;font-size:12.5px;font-weight:600;line-height:1.85}.chip.red{background:var(--redbg);color:var(--red)}.chip.tan{background:var(--tanbg);color:var(--tan)}.chip.green{background:var(--greenbg);color:var(--green)}' +
       '.doc-f{padding:12px 22px;font-size:12.5px;color:var(--mute);background:var(--panel)}@media print{body{padding:0;background:#fff}.doc{border:0;border-radius:0}section{break-inside:avoid}}';
